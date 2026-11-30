@@ -44,6 +44,8 @@
   #preboot.out{opacity:0;transition:opacity .25s ease;pointer-events:none}
   @keyframes pbGiveUp{to{opacity:0;visibility:hidden}}
   #preboot{animation:pbGiveUp .4s ease 12s forwards}
+  /* 01/12/2026 — a Natale stesso sfondo dello splash natalizio: niente salto di colore */
+  html.xmas #preboot{background:radial-gradient(90% 55% at 50% 22%, rgba(224,54,74,.26), transparent 62%),radial-gradient(70% 40% at 50% 62%, rgba(255,194,61,.10), transparent 70%),radial-gradient(90% 45% at 50% 105%, rgba(47,217,138,.14), transparent 62%),linear-gradient(180deg,#0c1a33,#08142a 60%,#0a1a30)}
 </style>
 <title>FantaCalcetto</title>
 <meta name="robots" content="noindex">
@@ -489,6 +491,12 @@
   .hero-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
   .hh-league{font-family:'Bricolage Grotesque';font-weight:800;font-size:14px;letter-spacing:-.01em;color:#fff;display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .hh-league:empty{display:none}
+  /* 01/12/2026 — settimane di fila in campo */
+  .hh-right{flex:none;display:flex;align-items:center;gap:6px}
+  .hh-streak{flex:none;display:inline-flex;align-items:center;gap:3px;font-family:'JetBrains Mono';font-size:12px;font-weight:800;color:#ffd0a0;
+    background:rgba(255,122,40,.16);border:1px solid rgba(255,140,60,.42);padding:4px 9px 4px 7px;border-radius:999px;white-space:nowrap;cursor:pointer}
+  .hh-streak .fl{display:inline-block;font-size:13px;line-height:1;animation:pzFlick 1.7s ease-in-out infinite}
+  @media (prefers-reduced-motion:reduce){.hh-streak .fl{animation:none}}
   .hh-season{flex:none;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--gold-soft);background:rgba(255,194,61,.14);border:1px solid rgba(255,194,61,.3);padding:5px 10px;border-radius:999px;white-space:nowrap}
   .hero .ko{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-soft);background:rgba(63,151,255,.14);border:1px solid rgba(63,151,255,.3);padding:5px 10px;border-radius:999px}
   .hero .teampill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;background:rgba(255,255,255,.07);border:1px solid var(--line);padding:5px 11px;border-radius:999px;max-width:55%;overflow:hidden;white-space:nowrap}
@@ -812,6 +820,24 @@
   .mdt-p .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
   .mdt-p .me{color:var(--green);font-size:10px;flex:none}
   .mdt-p .gt{color:var(--gold);font-size:10.5px;flex:none}
+  /* 01/12/2026 — risultato della partita (classifica di giornata) */
+  .mdres{background:linear-gradient(160deg,#10294d,#0a1830);border:1px solid rgba(63,151,255,.32);border-radius:14px;padding:11px 13px 12px;margin:6px 0 12px;text-align:center}
+  .mdres.load{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:12.5px;padding:14px}
+  .mdres-spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.18);border-top-color:var(--accent);animation:mdresSp .8s linear infinite;flex:none}
+  @keyframes mdresSp{to{transform:rotate(360deg)}}
+  .mdres-k{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .mdres-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:6px}
+  .mdres-t{font-family:'Bricolage Grotesque';font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);text-align:left}
+  .mdres-t.w{color:#fff;text-align:right}
+  .mdres-sc{font-family:'JetBrains Mono';font-size:28px;font-weight:800;line-height:1;color:var(--gold)}
+  .mdres-sc i{font-style:normal;margin:0 6px;color:var(--muted);font-weight:600}
+  .mdres-sc.vs{font-size:16px;color:var(--muted)}
+  .mdres-sub{font-size:11.5px;color:var(--muted);margin-top:5px}
+  .mdres-btn{margin-top:9px;background:rgba(63,151,255,.12);border:1px solid rgba(63,151,255,.32);color:var(--accent-soft);font-weight:700;font-size:12.5px;padding:7px 14px;border-radius:10px;font-family:inherit}
+  .mdres .mdt-g{text-align:left}
+  .mdt-p .gl{flex:none;font-size:10px;margin-left:auto;white-space:nowrap}
+  .mdt-p .gl small{font-family:'JetBrains Mono';font-size:10px;color:var(--muted)}
+  @media (prefers-reduced-motion:reduce){.mdres-spin{animation:none}}
   .mdt-leg{font-size:11px;color:var(--muted);margin-top:7px}
   .mdt-e{font-size:13px;margin-top:6px;line-height:1.4}
   .mdt-e small{display:block;font-size:11.5px;color:var(--muted)}
@@ -1240,11 +1266,19 @@
   .pg-ticks i.on{background:var(--accent)}
   .pg-bars{margin-top:11px;display:flex;flex-direction:column;gap:10px}
   .pg-bar{display:flex;align-items:center;gap:11px}
-  .pg-bar .bk{font-size:12.5px;color:var(--muted);font-weight:600;width:72px;flex:none}
+  .pg-bar .bk{font-size:12.5px;color:var(--muted);font-weight:600;width:88px;flex:none;white-space:nowrap}
   .pg-bar .bt{flex:1;min-width:0;height:9px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
   .pg-bar .bt i{display:block;height:100%;border-radius:999px}
   .pg-bar.gol .bt i{background:linear-gradient(90deg,var(--green),#7ee6ad)}
   .pg-bar.ass .bt i{background:linear-gradient(90deg,var(--accent),#7fb0ff)}
+  .pg-bar.gs .bt i{background:linear-gradient(90deg,var(--red),#ff9aa6)}
+  .pg-form{display:flex;align-items:center;gap:11px}
+  .pg-form .bk{font-size:12.5px;color:var(--muted);font-weight:600;width:88px;flex:none;white-space:nowrap}
+  .pg-fch{flex:1;min-width:0;display:flex;gap:4px;flex-wrap:wrap}
+  .pg-fch i{font-style:normal;width:22px;height:22px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-family:'JetBrains Mono';font-size:11.5px;font-weight:800}
+  .pg-fch i.v{color:#06261a;background:var(--green)}
+  .pg-fch i.s{color:#fff;background:var(--red)}
+  .pg-fch i.p{color:#0b1c34;background:#c4d3ea}
   .pg-bar .bv{font-family:'JetBrains Mono';font-weight:700;font-size:16px;width:28px;text-align:right;flex:none}
   .pg-note{font-size:10.5px;color:var(--muted);margin:10px 2px 0;text-align:center}
 
@@ -2274,6 +2308,22 @@
   @keyframes pzBarY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
   .pz-fpt{flex:none;min-width:52px;text-align:right;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:16px;color:#ffe2c4}
   .pz-frow.lead .pz-fpt{color:#fff;text-shadow:0 0 14px rgba(255,140,60,.85)}
+  /* 01/12/2026 — tutti i voti della giornata */
+  .pz-vlist{position:relative;display:flex;flex-direction:column;gap:6px;width:100%;max-width:358px;margin-top:4px}
+  .pz-vrow{display:flex;align-items:center;gap:9px;padding:3px 12px 3px 8px;border-radius:14px;text-align:left;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);
+    animation:pzRow .5s cubic-bezier(.2,.85,.25,1) both;animation-delay:calc(.25s + var(--d) * .06s)}
+  .pz-vrow.lead{background:linear-gradient(100deg,rgba(255,194,61,.2),rgba(255,194,61,.04));border-color:rgba(255,194,61,.42)}
+  .pz-vpos{flex:none;width:20px;font-family:'Bricolage Grotesque';font-weight:800;font-size:15px;color:var(--accent-soft);text-align:center}
+  .pz-vrow .pz-pav{width:34px;height:40px}
+  .pz-vrow .pz-fnm b{font-size:14.5px}
+  .pz-ves{flex:none;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 7px;border-radius:999px;border:1px solid}
+  .pz-ves.v{color:#5ff0a8;background:rgba(47,217,138,.13);border-color:rgba(47,217,138,.38)}
+  .pz-ves.s{color:#ff8a98;background:rgba(255,93,107,.12);border-color:rgba(255,93,107,.36)}
+  .pz-ves.p{color:#c4d3ea;background:rgba(196,211,234,.1);border-color:rgba(196,211,234,.3)}
+  .pz-vv{flex:none;min-width:42px;text-align:right;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:16px;color:#fff}
+  .pz-vrow.lead .pz-vv{color:var(--gold)}
+  @media (prefers-reduced-motion:reduce){ .pz-vrow{animation:none} }
   @media (prefers-reduced-motion:reduce){ .pz-prow,.pz-frow,.pz-bar i,.pz-spark i,.pz-flame,.pz-crown,.pz-title{animation:none} }
   /* telefoni bassi (iPhone SE, Android compatti): stesse scene, misure strette */
   @media (max-height:700px){
@@ -2940,6 +2990,50 @@
   html.xmas .sp-tag{font-size:0}
   html.xmas .sp-tag::after{content:"Buone Feste";font-size:13px;letter-spacing:.24em;color:#ffc23d;font-weight:700}
   html.xmas .sp-bar i{background:repeating-linear-gradient(-45deg,#e0364a 0 8px,#f4f7fc 8px 16px)}
+  /* 01/12/2026 — caricamento ancora piu' natalizio: neve che cade, festone di lucine
+     con le palline appese, alone rosso e oro dietro il logo e la squadra, neve sotto i piedi */
+  html.xmas #splash{background:
+      radial-gradient(90% 55% at 50% 22%, rgba(224,54,74,.26), transparent 62%),
+      radial-gradient(70% 40% at 50% 62%, rgba(255,194,61,.10), transparent 70%),
+      radial-gradient(90% 45% at 50% 105%, rgba(47,217,138,.14), transparent 62%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='390' height='30' viewBox='0 0 390 30' preserveAspectRatio='none'%3E%3Cpath d='M0 14 Q40 2 85 12 Q130 22 180 10 Q230 0 280 12 Q330 22 390 8 V30 H0 Z' fill='%23eaf2ff' opacity='.92'/%3E%3C/svg%3E") no-repeat left bottom/100% 30px,
+      linear-gradient(180deg,#0c1a33,#08142a 60%,#0a1a30)}
+  html.xmas #splash::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.8;
+    background-image:
+      radial-gradient(2.5px 2.5px at 20px 30px,#fff 50%,transparent 51%),
+      radial-gradient(2px 2px at 90px 110px,#fff 50%,transparent 51%),
+      radial-gradient(3px 3px at 160px 60px,#fff 50%,transparent 51%),
+      radial-gradient(2px 2px at 230px 170px,#fff 50%,transparent 51%),
+      radial-gradient(2.5px 2.5px at 300px 20px,#fff 50%,transparent 51%),
+      radial-gradient(1.5px 1.5px at 60px 200px,#fff 50%,transparent 51%),
+      radial-gradient(2px 2px at 130px 250px,#fff 50%,transparent 51%),
+      radial-gradient(2.5px 2.5px at 260px 260px,#fff 50%,transparent 51%),
+      radial-gradient(4px 4px at 45px 150px,rgba(255,255,255,.85) 50%,transparent 51%),
+      radial-gradient(4px 4px at 205px 225px,rgba(255,255,255,.85) 50%,transparent 51%),
+      radial-gradient(2px 2px at 190px 130px,#fff 50%,transparent 51%),
+      radial-gradient(3px 3px at 285px 95px,rgba(255,255,255,.9) 50%,transparent 51%),
+      radial-gradient(1.5px 1.5px at 110px 20px,#fff 50%,transparent 51%),
+      radial-gradient(2.5px 2.5px at 10px 240px,#fff 50%,transparent 51%),
+      radial-gradient(1.5px 1.5px at 245px 215px,#fff 50%,transparent 51%),
+      radial-gradient(3.5px 3.5px at 75px 85px,rgba(255,255,255,.8) 50%,transparent 51%);
+    background-size:320px 280px;animation:xmSnow 13s linear infinite}
+  html.xmas #splash::after{content:"";position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 2px);height:132px;pointer-events:none;z-index:4;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 132'%3E%3Cg stroke='%23c9a24a' stroke-width='1.2'%3E%3Cline x1='18' y1='10' x2='18' y2='52'/%3E%3Cline x1='50' y1='10' x2='50' y2='86'/%3E%3Cline x1='80' y1='10' x2='80' y2='44'/%3E%3C/g%3E%3Crect x='14' y='50' width='8' height='6' rx='1.5' fill='%23e8c66a'/%3E%3Ccircle cx='18' cy='68' r='13' fill='%23e0364a'/%3E%3Cpath d='M8 66 Q18 60 28 66' stroke='%23ffd470' stroke-width='2' fill='none'/%3E%3Ccircle cx='13' cy='63' r='3.5' fill='%23fff' opacity='.55'/%3E%3Crect x='46' y='84' width='8' height='6' rx='1.5' fill='%23e8c66a'/%3E%3Ccircle cx='50' cy='104' r='16' fill='%23ffc23d'/%3E%3Cpath d='M36 101 Q50 94 64 101' stroke='%23e0364a' stroke-width='2.4' fill='none'/%3E%3Cpath d='M36 109 Q50 116 64 109' stroke='%23e0364a' stroke-width='2.4' fill='none'/%3E%3Ccircle cx='44' cy='98' r='4' fill='%23fff' opacity='.6'/%3E%3Crect x='76' y='42' width='8' height='6' rx='1.5' fill='%23e8c66a'/%3E%3Ccircle cx='80' cy='58' r='11' fill='%231d8a52'/%3E%3Ccircle cx='76' cy='54' r='3' fill='%23fff' opacity='.55'/%3E%3C/svg%3E") no-repeat left 6px top 8px/min(24vw,96px) auto,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 132'%3E%3Cg stroke='%23c9a24a' stroke-width='1.2'%3E%3Cline x1='16' y1='10' x2='16' y2='42'/%3E%3Cline x1='46' y1='10' x2='46' y2='80'/%3E%3Cline x1='78' y1='10' x2='78' y2='54'/%3E%3C/g%3E%3Crect x='12' y='40' width='8' height='6' rx='1.5' fill='%23e8c66a'/%3E%3Ccircle cx='16' cy='56' r='11' fill='%23ffc23d'/%3E%3Ccircle cx='12' cy='52' r='3' fill='%23fff' opacity='.55'/%3E%3Crect x='42' y='78' width='8' height='6' rx='1.5' fill='%23e8c66a'/%3E%3Ccircle cx='46' cy='98' r='16' fill='%23e0364a'/%3E%3Cpath d='M32 95 Q46 88 60 95' stroke='%23f4f7fc' stroke-width='2.4' fill='none'/%3E%3Cpath d='M32 103 Q46 110 60 103' stroke='%23f4f7fc' stroke-width='2.4' fill='none'/%3E%3Ccircle cx='40' cy='92' r='4' fill='%23fff' opacity='.6'/%3E%3Crect x='74' y='52' width='8' height='6' rx='1.5' fill='%23e8c66a'/%3E%3Ccircle cx='78' cy='70' r='13' fill='%237ec2ff'/%3E%3Cpath d='M68 68 Q78 62 88 68' stroke='%23f4f7fc' stroke-width='2' fill='none'/%3E%3Ccircle cx='73' cy='65' r='3.5' fill='%23fff' opacity='.55'/%3E%3C/svg%3E") no-repeat right 6px top 8px/min(24vw,96px) auto,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='24' viewBox='0 0 160 24'%3E%3Cpath d='M0 3 Q20 15 40 3 Q60 15 80 3 Q100 15 120 3 Q140 15 160 3' stroke='%232a4470' stroke-width='1.6' fill='none'/%3E%3Crect x='17' y='8' width='7' height='12' rx='3.5' fill='%23e0364a'/%3E%3Crect x='57' y='8' width='7' height='12' rx='3.5' fill='%23ffc23d'/%3E%3Crect x='97' y='8' width='7' height='12' rx='3.5' fill='%232fd98a'/%3E%3Crect x='137' y='8' width='7' height='12' rx='3.5' fill='%237ec2ff'/%3E%3C/svg%3E") repeat-x 0 0/160px 24px;
+    filter:drop-shadow(0 0 5px rgba(255,210,120,.55));animation:xmTwinkle 2.4s ease-in-out infinite alternate}
+  html.xmas .sp-logo{background:linear-gradient(135deg,#e0364a,#a3182d);animation-name:xmSpGlow}
+  @keyframes xmSpGlow{from{box-shadow:0 26px 60px -18px rgba(224,54,74,.55),0 0 0 3px rgba(255,194,61,.35), inset 0 1px 0 rgba(255,255,255,.25)}
+    to{box-shadow:0 28px 72px -12px rgba(255,120,90,.9),0 0 0 3px rgba(255,194,61,.7), inset 0 1px 0 rgba(255,255,255,.25)}}
+  html.xmas .sp-logowrap::after{animation-name:xmSpRing}
+  @keyframes xmSpRing{0%{box-shadow:0 0 0 0 rgba(255,194,61,.55)}100%{box-shadow:0 0 0 34px rgba(224,54,74,0)}}
+  html.xmas .sp-name .np-b{color:#ff5466}
+  html.xmas .sp-hero::before{background:
+      radial-gradient(ellipse 42% 10% at 50% 86%, rgba(244,248,255,.75), rgba(244,248,255,.25) 55%, rgba(244,248,255,0) 100%),
+      radial-gradient(ellipse 50% 50% at 50% 52%, rgba(224,54,74,.34), rgba(255,194,61,.14) 50%, rgba(224,54,74,0) 100%)}
+  html.xmas .sp-pct{color:#ffd470}
+  @media (prefers-reduced-motion:reduce){html.xmas #splash::before,html.xmas #splash::after{animation:none}}
   /* riquadro principale della Home */
   html.xmas .hero{background:radial-gradient(130% 110% at 85% 0%, rgba(224,54,74,.26), transparent 55%),radial-gradient(90% 80% at 0% 100%, rgba(47,217,138,.12), transparent 60%),linear-gradient(160deg,#14305a,#0a1830);border-color:rgba(255,194,61,.22)}
   html.xmas .hero::after{content:"";position:absolute;left:0;right:0;top:0;height:12px;pointer-events:none;opacity:.92;
@@ -2949,6 +3043,35 @@
   html.xmas .hero .ko{color:#ffd470;background:rgba(255,194,61,.12);border-color:rgba(255,194,61,.32)}
   html.xmas .nav button.on .ic svg{filter:drop-shadow(0 0 10px rgba(224,54,74,.55))}
   html.xmas .section-h h2::after{content:" ❄";font-size:.7em;color:#9fd0ff;opacity:.75}
+
+  /* 01/12/2026 — neve sul campo della formazione: bordi innevati sotto le linee,
+     fiocchi che cadono sopra le linee ma sotto i giocatori (.slot ha z-index 3) */
+  html.xmas .pitch::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      radial-gradient(60% 9% at 50% 0%,rgba(244,248,255,.72),transparent 70%),
+      radial-gradient(60% 9% at 50% 100%,rgba(244,248,255,.72),transparent 70%),
+      radial-gradient(34% 22% at 0% 0%,rgba(244,248,255,.88),rgba(244,248,255,.35) 45%,transparent 72%),
+      radial-gradient(34% 22% at 100% 0%,rgba(244,248,255,.88),rgba(244,248,255,.35) 45%,transparent 72%),
+      radial-gradient(34% 22% at 0% 100%,rgba(244,248,255,.88),rgba(244,248,255,.35) 45%,transparent 72%),
+      radial-gradient(34% 22% at 100% 100%,rgba(244,248,255,.88),rgba(244,248,255,.35) 45%,transparent 72%),
+      linear-gradient(90deg,rgba(244,248,255,.5),transparent 7%,transparent 93%,rgba(244,248,255,.5)),
+      radial-gradient(1.6px 1.6px at 30px 40px,rgba(255,255,255,.75) 50%,transparent 51%),
+      radial-gradient(1.2px 1.2px at 110px 140px,rgba(255,255,255,.6) 50%,transparent 51%),
+      radial-gradient(1.8px 1.8px at 200px 80px,rgba(255,255,255,.7) 50%,transparent 51%),
+      radial-gradient(1.2px 1.2px at 260px 190px,rgba(255,255,255,.55) 50%,transparent 51%);
+    background-size:100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,290px 230px,290px 230px,290px 230px,290px 230px}
+  html.snow .pitch::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.85;
+    background-image:
+      radial-gradient(2.5px 2.5px at 25px 30px,#fff 50%,transparent 51%),
+      radial-gradient(2px 2px at 95px 120px,#fff 50%,transparent 51%),
+      radial-gradient(3px 3px at 170px 60px,#fff 50%,transparent 51%),
+      radial-gradient(2px 2px at 240px 175px,#fff 50%,transparent 51%),
+      radial-gradient(2.5px 2.5px at 310px 25px,#fff 50%,transparent 51%),
+      radial-gradient(1.6px 1.6px at 60px 210px,#fff 50%,transparent 51%),
+      radial-gradient(2px 2px at 140px 255px,#fff 50%,transparent 51%),
+      radial-gradient(2.5px 2.5px at 275px 265px,#fff 50%,transparent 51%);
+    background-size:330px 290px;animation:xmSnow 14s linear infinite}
+  @media (prefers-reduced-motion:reduce){html.snow .pitch::after{animation:none}}
 
   /* Calendario dell'Avvento: riquadro in Home */
   .xm-home{display:flex;align-items:center;gap:13px;cursor:pointer;background:linear-gradient(140deg,rgba(224,54,74,.24),rgba(16,36,67,.7) 62%);border-color:rgba(255,194,61,.38)}
@@ -3559,7 +3682,7 @@
     <div class="hero">
       <div class="hero-head">
         <span class="hh-league" id="homeLeague"></span>
-        <span class="hh-season" id="heroSeason">Stagione 1</span>
+        <span class="hh-right"><span class="hh-streak" id="homeStreak" style="display:none" onclick="streakInfo()"></span><span class="hh-season" id="heroSeason">Stagione 1</span></span>
       </div>
       <div class="hero-top"><span class="ko" id="heroKo">● FantaCalcetto</span><span class="teampill" id="heroTeam">La tua squadra</span></div>
       <h1 id="heroTitle">Pronto a <span class="hot">schierare?</span></h1>
@@ -3648,6 +3771,7 @@
     <div class="lega-head"><div class="league-badge" id="legaLeague"></div></div>
     <div class="sfilter" id="lbScopeBar" style="display:none"></div>
     <select class="vselect" id="mdSelect" onchange="onSelectStandingsMd()" style="width:100%;margin-bottom:6px"></select>
+    <div id="mdResWrap"></div>
     <p class="vs" id="lbHint" style="color:var(--muted);margin:0 2px 12px;font-size:12.5px"></p>
     <div id="lbTop"></div>
     <div class="lb" id="lbList"></div>
@@ -3734,6 +3858,7 @@
         <button class="set-btn" style="margin-top:10px" onclick="createMyTeam()">🛡️ Crea la mia squadra</button>
       </div>
       <div class="set-card"><h3 data-ic="✍️" id="setPlayerCardLab">Nome personaggio</h3><input class="ob-input" id="setPlayerInput" maxlength="16" autocomplete="off"></div>
+      <div class="set-card" id="setRoleCard" style="display:none"><h3 data-ic="🎽">Ruolo</h3><div class="ed-sw" id="setRoleSw"></div></div>
       <div class="set-card" id="setAvatarCard"><h3 data-ic="🧍">Avatar</h3>
         <button type="button" class="disc-head" id="avDiscHead" onclick="toggleDisc('av')">
           <span class="disc-cur" id="setAvCur"></span>
@@ -4446,6 +4571,8 @@ function withTimeout(p, ms, label){
 let sb=null, user=null, profile=null;
 let opRole={is_owner:false,is_vice:false,can_operate:false};
 function canOp(){ return !!((opRole && opRole.can_operate) || (profile && profile.is_admin)); }   // proprietario OPPURE vice
+let coaches=[];            // 30/11/2026 — avatar da allenatore [{name,url}] (bucket «allenatori»)
+let obCoach=null, setCoachDraft=null;
 let avatars=[];            // [{name,url}]
 let logos=[];              // [{name,url}] — crest/loghi squadra dal bucket "loghi"
 let teamLogoBy={};         // manager_id -> nome file logo
@@ -4658,7 +4785,7 @@ function ensureAvatars(){
   }).catch(()=>{ _avBusy=false; });
 }
 function avatarImg(name,px){
-  const a=avatars.find(x=>x.name===name)||xmasRef(name);
+  const a=avatars.find(x=>x.name===name)||coaches.find(x=>x.name===name)||xmasRef(name);
   if(!a){ if(name) ensureAvatars(); return avatarPh(px); }
   return `<img src="${a.url}"${a.remote?` data-remote="${a.remote}"`:''} alt="" style="width:${px}px;height:auto;border-radius:8px;display:block" draggable="false" onerror="fcImgRetry(this)">`;
 }
@@ -6499,6 +6626,7 @@ async function afterLogin(){
   await Promise.all([
     loadAvatars().then(()=>spTo(30)),
     loadLogos().then(()=>spTo(36)),
+    loadCoaches().catch(()=>{}),
     loadProfile().then(p=>{ profile=p; spTo(49); })
   ]);
   document.getElementById('gate').classList.add('hidden');
@@ -6660,8 +6788,35 @@ async function loadSeason(){
   renderSeasonRecapButton();
 }
 function seasonLabel(){ return 'Stagione '+(displaySeason?displaySeason.number:1); }
+/* 01/12/2026 — SETTIMANE DI FILA IN CAMPO (tutta la lega)
+   Una settimana (lunedi'-domenica) conta se c'e' una giornata gia' cominciata.
+   La serie resta viva se si e' giocato questa settimana o la scorsa. */
+function _wkKey(t){ const d=new Date(t); const m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7)); return Math.round(m.getTime()/864e5/7); }
+function leagueStreak(){
+  const now=Date.now(), wk=new Set();
+  (matchdaysList||[]).forEach(m=>{ if(!m.kickoff) return; const k=new Date(m.kickoff).getTime();
+    if(m.status==='closed' || k<=now) wk.add(_wkKey(k)); });
+  const cw=_wkKey(now);
+  let w=wk.has(cw)?cw:(wk.has(cw-1)?cw-1:null);
+  if(w==null) return {n:0,now:false};
+  let n=0; while(wk.has(w)){ n++; w--; }
+  return {n, now:wk.has(cw)};
+}
+function renderStreak(){
+  const el=document.getElementById('homeStreak'); if(!el) return;
+  const s=leagueStreak();
+  if(s.n<2){ el.style.display='none'; return; }
+  el.style.display='';
+  el.innerHTML='<span class="fl">🔥</span>'+s.n;
+  el.setAttribute('aria-label',s.n+' settimane di fila in campo');
+}
+function streakInfo(){
+  const s=leagueStreak(); if(s.n<2) return;
+  toast('🔥 '+s.n+' settimane di fila in campo! '+(s.now?'Giocate anche la prossima settimana per allungare la serie.':'Giocate anche questa settimana per non perdere la serie.'));
+}
 function renderSeasonUI(){
   const a=document.getElementById('heroSeason'); if(a)a.textContent=seasonLabel();
+  renderStreak();
   renderLegaSeasonHead();
   renderHero();
   renderSeasonAdmin();
@@ -7721,6 +7876,19 @@ async function loadAvatars(){
   catch(e){ avatars=[]; }
   if(avatars.length && !obAvatar) obAvatar=avatars[0].name;
 }
+/* 30/11/2026 — avatar da allenatore dal bucket «allenatori» (stessa cache di avatar e loghi).
+   Se il bucket e' vuoto o non c'e', niente scelta: l'app funziona come prima. */
+const CO_KEY='fc_bucket_allenatori';
+async function loadCoaches(){
+  const c=bucketCacheRead(CO_KEY);
+  if(c){
+    coaches=c.list;
+    if(Date.now()-(c.at||0) >= BUCKET_TTL) bucketRevalidate('allenatori',AV_RE,CO_KEY,l=>{coaches=l;});
+  }else{
+    try{ const l=await bucketList('allenatori',AV_RE); if(l.length) bucketCacheWrite(CO_KEY,l); coaches=l; }catch(_){ coaches=[]; }
+  }
+  if(coaches.length && !obCoach) obCoach=coaches[0].name;
+}
 /* Carica i loghi-squadra dal bucket "loghi" (stessa logica degli avatar). */
 async function loadLogos(){
   const c=bucketCacheRead(LG_KEY);
@@ -8055,7 +8223,7 @@ async function loadSeasonNumbers(force){
   if(!ids.length){ allMatchStats=[]; allPresRows=[]; return; }
   try{
     const [a,b]=await Promise.all([
-      sb.from('match_stats').select('matchday_id,player_id,gol,assist').in('matchday_id',ids).limit(20000),
+      sb.from('match_stats').select('matchday_id,player_id,gol,assist,gol_subiti,esito').in('matchday_id',ids).limit(20000),
       sb.from('matchday_players').select('matchday_id,player_id').in('matchday_id',ids).limit(20000)
     ]);
     allMatchStats=(a&&a.data)||[];
@@ -8071,12 +8239,13 @@ function scopeMds(scope){
    giornata conta dal blocco formazioni (5 min prima del via) in poi. */
 function scopeStats(scope){
   const now=Date.now(), out={};
-  const row=pid=>(out[pid]||(out[pid]={gol:0,assist:0,pres:0}));
+  const row=pid=>(out[pid]||(out[pid]={gol:0,assist:0,pres:0,gs:0,res:[]}));
   const mds=scopeMds(scope);
   const gaIds=new Set(mds.map(m=>m.id));
   const prIds=new Set(mds.filter(m=> m.kickoff && ((new Date(m.kickoff).getTime()-5*60000)<=now || m.status==='closed') ).map(m=>m.id));
   (allMatchStats||[]).forEach(r=>{ if(!gaIds.has(r.matchday_id))return;
-    const o=row(r.player_id); o.gol+=Number(r.gol)||0; o.assist+=Number(r.assist)||0; });
+    const o=row(r.player_id); o.gol+=Number(r.gol)||0; o.assist+=Number(r.assist)||0;
+    o.gs+=Number(r.gol_subiti)||0; if(r.esito==='V'||r.esito==='S'||r.esito==='P') o.res.push({md:r.matchday_id,e:r.esito}); });
   (allPresRows||[]).forEach(r=>{ if(!prIds.has(r.matchday_id))return; row(r.player_id).pres+=1; });
   return out;
 }
@@ -9774,11 +9943,12 @@ function obGo(step){
 function renderOb(){
   const g=document.getElementById('obGrid'), cur=document.getElementById('obAvCur');
   if(!g)return;
-  if(!avatars.length){ g.innerHTML='<div class="av-empty">Nessun avatar trovato. Carica i PNG nel bucket Storage "avatars" e ricarica la pagina.</div>'; if(cur)cur.innerHTML='<span class="none">—</span>'; return; }
-  g.innerHTML=avatars.map(a=>`<div class="avopt ${a.name===obAvatar?'on':''}" onclick="pickOb('${a.name}')"><img src="${a.url}"></div>`).join('');
-  if(cur) cur.innerHTML=obAvatar?avatarImg(obAvatar,44):'<span class="none">Nessun avatar</span>';
+  const co=(playMode==='manager'), L=co?coaches:avatars, sel=co?obCoach:obAvatar;   // 30/11/2026: solo allenatore -> avatar da allenatore
+  if(!L.length){ g.innerHTML='<div class="av-empty">Nessun avatar trovato. Carica i PNG nel bucket Storage "'+(co?'allenatori':'avatars')+'" e ricarica la pagina.</div>'; if(cur)cur.innerHTML='<span class="none">—</span>'; return; }
+  g.innerHTML=L.map(a=>`<div class="avopt ${a.name===sel?'on':''}" onclick="pickOb('${a.name}')"><img src="${a.url}"></div>`).join('');
+  if(cur) cur.innerHTML=sel?avatarImg(sel,44):'<span class="none">Nessun avatar</span>';
 }
-function pickOb(name){obAvatar=name;obClearErr();renderOb();}
+function pickOb(name){ if(playMode==='manager') obCoach=name; else obAvatar=name; obClearErr(); renderOb(); }
 function toggleObAv(){
   const head=document.getElementById('obAvDiscHead'), body=document.getElementById('obGrid');
   if(!head||!body)return;
@@ -9828,7 +9998,8 @@ document.querySelectorAll('#obMode button').forEach(b=>b.onclick=()=>{
        manager = solo allenatore: squadra sì, personaggio no
        player  = solo giocatore: personaggio sì, squadra no — niente classifica */
   const isCampo=(playMode==='campo'||playMode==='player');   // ha un personaggio nel listone
-  document.getElementById('obAvatarWrap').style.display=isCampo?'block':'none';
+  document.getElementById('obAvatarWrap').style.display=(isCampo||(playMode==='manager'&&coaches.length))?'block':'none';   // 30/11/2026
+  try{ renderOb(); }catch(_){ }
   document.getElementById('obRoleRow').style.display=isCampo?'block':'none';
   document.getElementById('obCharTitle').textContent=isCampo?'Il tuo personaggio':'Il tuo nome';
   document.getElementById('obPlayerLab').textContent=isCampo?'Nome del personaggio':'Il tuo nome';
@@ -9914,6 +10085,8 @@ async function obCreate(btn){
     }
     // 3) logo squadra (additivo, non blocca)
     if(obLogo){ try{ await withTimeout(sb.from('profiles').update({logo:obLogo}).eq('id',user.id), 8000, 'logo'); }catch(_){} }
+    // 3b) 30/11/2026 — avatar da allenatore (solo allenatore; additivo, non blocca)
+    if(!isCampo && obCoach){ try{ await withTimeout(sb.from('profiles').update({coach_avatar:obCoach}).eq('id',user.id), 8000, 'coach'); }catch(_){} }
     // 4) mostra l'app usando lo STESSO percorso del riavvio (che sappiamo funzionare)
     document.getElementById('onboard').classList.add('hidden');
     await afterLogin();
@@ -11157,7 +11330,7 @@ const XMAS={
   },
   on(){ return !!(this.st && this.st.active && FCAds.available()); },
   owned(id){ return !!(this.st && (this.st.owned||[]).indexOf(id)>=0); },
-  item(id){ return (this.st && this.st.items && this.st.items[id]) || {kind:(String(id).indexOf('natale_lg_')===0?'logo':'avatar'), title:'Regalo di Natale'}; },
+  item(id){ return (this.st && this.st.items && this.st.items[id]) || {kind:(String(id).indexOf('natale_lg_')===0?'logo':(String(id).indexOf('natale_al_')===0?'coach':'avatar')), title:'Regalo di Natale'}; },
   mine(kind){ return ((this.st && this.st.owned)||[]).filter(id=>this.item(id).kind===kind); },
   days(){ return (this.st && this.st.days) || []; },
   dayOf(d){ return this.days().find(x=>x.day===d) || null; },
@@ -11299,7 +11472,7 @@ function xmasDay(day){
     const it=XMAS.item(id), own=XMAS.owned(id);
     const btn= own ? '<button data-use="'+id+'">✓ Usa</button>'
                    : '<button data-get="'+id+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>Ottieni</button>';
-    return '<div class="xm-opt'+(own?' own':'')+'"><div class="im">'+xmasImg(id)+'</div><small>'+(it.kind==='logo'?'Logo':'Avatar')+'</small>'+btn+'</div>';
+    return '<div class="xm-opt'+(own?' own':'')+'"><div class="im">'+xmasImg(id)+'</div><small>'+(it.kind==='logo'?'Logo':(it.kind==='coach'?'Allenatore':'Avatar'))+'</small>'+btn+'</div>';
   }).join('');
   const m=fcModal('<div style="'+FC_MT+'">'+esc(ttl)+'</div>'+(txt?'<p style="'+FC_MP+';text-align:center">'+txt+'</p>':'<div style="height:6px"></div>')+'<div class="xm-pick'+(g.length===1?' one':'')+'">'+opts+'</div><button id="xmNo" style="'+FC_ML+'">Chiudi</button>');
   m.classList.add('xm-m');
@@ -11310,9 +11483,9 @@ function xmasDay(day){
 }
 /* regalo sbloccato */
 function xmasWon(id){
-  const it=XMAS.item(id), isAv=it.kind==='avatar';
-  const can=isAv ? (profile && profile.is_player!==false) : amManager();
-  const m=fcModal('<div class="xm-won"><div style="font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ffd470">Regalo sbloccato</div><div class="im">'+xmasImg(id)+'</div><div style="'+FC_MT+';margin-bottom:16px">'+(isAv?'Nuovo avatar':'Nuovo logo')+'</div>'
+  const it=XMAS.item(id), isAv=it.kind==='avatar', isCo=it.kind==='coach';
+  const can=isCo ? (profile && profile.is_player===false) : (isAv ? (profile && profile.is_player!==false) : amManager());
+  const m=fcModal('<div class="xm-won"><div style="font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ffd470">Regalo sbloccato</div><div class="im">'+xmasImg(id)+'</div><div style="'+FC_MT+';margin-bottom:16px">'+(isCo?'Nuovo allenatore':(isAv?'Nuovo avatar':'Nuovo logo'))+'</div>'
     +(can?'<button id="xmUse" style="'+FC_MB.replace('#3f97ff,#1c6ff2','#e0364a,#a3182d')+'">Usalo adesso</button><button id="xmLater" style="'+FC_MB2+'">Più tardi</button>':'<button id="xmLater" style="'+FC_MB+'">Fantastico</button>')+'</div>');
   m.classList.add('xm-m');
   m.querySelector('#xmLater').onclick=()=>m.remove();
@@ -11321,10 +11494,11 @@ function xmasWon(id){
 /* mette subito l'avatar o lo stemma (come «Salva» in Impostazioni) */
 async function xmasUse(id){
   if(!profile || !user) return;
-  const isAv=XMAS.item(id).kind==='avatar';
+  const kind=XMAS.item(id).kind, isAv=kind==='avatar', isCo=kind==='coach';
   if(isAv && profile.is_player===false){ toast('L’avatar serve a chi gioca in campo.'); return; }
-  if(!isAv && !amManager()){ toast('Il logo serve a chi ha una squadra.'); return; }
-  const upd=isAv?{avatar:id}:{logo:id};
+  if(isCo && profile.is_player!==false){ toast('L’avatar da allenatore serve a chi è solo allenatore.'); return; }
+  if(!isAv && !isCo && !amManager()){ toast('Il logo serve a chi ha una squadra.'); return; }
+  const upd=isAv?{avatar:id}:(isCo?{coach_avatar:id}:{logo:id});
   const {error}=await sb.from('profiles').update(upd).eq('id',user.id);
   if(error){ toast(/xmas_locked/.test(error.message||'')?'Questo regalo non è ancora tuo.':errText(error)); return; }
   if(isAv && profile.player_name){
@@ -11332,13 +11506,28 @@ async function xmasUse(id){
   }
   profile=await loadProfile(); await loadTeamLogos(); await loadPlayers(); await loadStandings();
   applyProfile(); renderAll(); xmasRefresh();
-  toast(isAv?'Avatar cambiato':'Logo cambiato');
+  toast((isAv||isCo)?'Avatar cambiato':'Logo cambiato');
 }
 /* avvio: lo stato serve anche fuori periodo (i regali presi restano sceglibili) */
 async function xmasBoot(){
   if(!profile || typeof sb==='undefined' || !sb) return;
   await XMAS.load();
   xmasHomeRender();
+  setTimeout(()=>xmasIntro(0), 2500);
+}
+/* una volta sola per account: avviso breve che c'e' il calendario.
+   Aspetta che non ci siano altre finestre o il tutorial aperti. */
+function xmasIntro(tries){
+  if(!XMAS.on() || !user) return;
+  const k='fc_xmas_intro_2026_'+user.id;
+  try{ if(localStorage.getItem(k)) return; }catch(_){ return; }
+  const tut=document.getElementById('tut');
+  if(document.querySelector('.fc-modal') || (tut && tut.classList.contains('on'))){ if(tries<20) setTimeout(()=>xmasIntro(tries+1), 3000); return; }
+  try{ localStorage.setItem(k,'1'); }catch(_){ }
+  const m=fcModal('<div class="xm-won"><div class="im" style="height:auto;margin:2px 0 8px">'+XMAS_GIFT.replace('class="gift"','width="84" height="84"')+'</div><div style="'+FC_MT+'">È Natale! 🎄</div><p style="'+FC_MP+';text-align:center">Ogni giorno un regalo nel Calendario dell’Avvento.</p><button id="xmGo" style="'+FC_MB.replace('#3f97ff,#1c6ff2','#e0364a,#a3182d')+'">Apri il calendario</button><button id="xmLater" style="'+FC_MB2+'">Dopo</button></div>');
+  m.classList.add('xm-m');
+  m.querySelector('#xmLater').onclick=()=>m.remove();
+  m.querySelector('#xmGo').onclick=()=>{ m.remove(); xmasOpen(); };
 }
 async function fcCoinsBoot(){
   if(!FCAds.available() || !profile) return;
@@ -12281,17 +12470,17 @@ function pickStat(card, key){
 /* Massimi del periodo: le barre si leggono «rispetto al migliore», quindi il
    migliore dev'essere quello dello stesso periodo dei numeri mostrati. */
 function scopeMaxes(scope){
-  let g=1,a=1,p=1;
+  let g=1,a=1,p=1,gs=1;
   if(allMatchStats==null){
     Object.keys(playerStats||{}).forEach(k=>{ const r=playerStats[k]||{};
       g=Math.max(g,Number(r.gol)||0); a=Math.max(a,Number(r.assist)||0); p=Math.max(p,Number(r.presences)||0); });
-    return {g,a,p};
+    return {g,a,p,gs};
   }
   const st=scopeStats(scope), now=Date.now();
-  Object.keys(st).forEach(k=>{ g=Math.max(g,st[k].gol); a=Math.max(a,st[k].assist); });
+  Object.keys(st).forEach(k=>{ g=Math.max(g,st[k].gol); a=Math.max(a,st[k].assist); gs=Math.max(gs,st[k].gs||0); });
   // le giornate del periodo gia' cominciate: e' il vero \u00absu quante\u00bb delle presenze
   p=Math.max(1, scopeMds(scope).filter(m=> m.kickoff && ((new Date(m.kickoff).getTime()-5*60000)<=now || m.status==='closed')).length);
-  return {g,a,p};
+  return {g,a,p,gs};
 }
 /* numeri locali del giocatore per il periodo (gol/assist/presenze arrivano
    dalle righe grezze, il voto dalla scheda: quello lo sa solo il database) */
@@ -12299,16 +12488,20 @@ function localPlayerScope(id,scope){
   const v=(playerStats[id]||{}).voto||0;
   if(allMatchStats==null){ const a=playerStats[id]||{};
     return {presences:a.presences||0,gol:a.gol||0,assist:a.assist||0,voto:v}; }
-  const st=scopeStats(scope)[id]||{gol:0,assist:0,pres:0};
-  return {presences:st.pres,gol:st.gol,assist:st.assist,voto:v};
+  const st=scopeStats(scope)[id]||{gol:0,assist:0,pres:0,gs:0,res:[]};
+  return {presences:st.pres,gol:st.gol,assist:st.assist,voto:v,gs:st.gs||0,res:(st.res||[]).slice().sort((x,y)=>x.md-y.md)};
 }
 function applyBestVote(){
   const bvb=document.getElementById('bestVoteBox');
   if(bvb){ const v=bvb.querySelector('.v'); if(v) v.textContent=_bestVoteTxt; }
 }
 function playerStatsGridHTML(s,mx){
-  mx=mx||{g:1,a:1,p:1};
-  const maxG=Math.max(1,mx.g||1), maxA=Math.max(1,mx.a||1), maxP=Math.max(1,mx.p||1);
+  mx=mx||{g:1,a:1,p:1,gs:1};
+  const maxG=Math.max(1,mx.g||1), maxA=Math.max(1,mx.a||1), maxP=Math.max(1,mx.p||1), maxGs=Math.max(1,mx.gs||1);
+  const gsub=Number(s.gs)||0;
+  // 01/12/2026 — andamento: le ultime 5 partite, dalla piu' vecchia (sinistra) alla piu' recente
+  const res=(s.res||[]).slice(-5);
+  const formRow=res.length?`<div class="pg-form"><span class="bk">Andamento</span><span class="pg-fch">${res.map(r=>`<i class="${r.e.toLowerCase()}">${r.e}</i>`).join('')}</span></div>`:'';
   const pres=Number(s.presences)||0, gol=Number(s.gol)||0, ass=Number(s.assist)||0;
   const voto=Number(s.voto)||0;
   const vm=voto?String(Math.round(voto*100)/100).replace('.',','):'—';
@@ -12332,7 +12525,7 @@ function playerStatsGridHTML(s,mx){
           <div class="v" style="color:var(--green)">${_bestVoteTxt}</div></div>
       </div>
     </div>
-    <div class="pg-bars">${bar('gol','⚽ Gol',gol,maxG)}${bar('ass','🎯 Assist',ass,maxA)}</div>
+    <div class="pg-bars">${bar('gol','⚽ Gol',gol,maxG)}${bar('ass','🎯 Assist',ass,maxA)}${bar('gs','🥅 Gol subiti',gsub,maxGs)}${formRow}</div>
     <div class="pg-note">Barre rapportate al migliore della lega \u00b7 ${esc(scopeLabel(cardScope))}</div>`;
 }
 /* sigla del ruolo + stato di forma nel suo colore (stessi colori di fcFormColor) */
@@ -12639,6 +12832,8 @@ function teamStatsGridHTML(card){
   recs.push(rec('🚩','×'+(st.leader_days||0),'Giornate da leader',!st.leader_days,'red'));
   recs.push(rec('📈','+'+(st.best_climb||0),'Miglior balzo',!st.best_climb,'green'));
   if(st.best_md!=null) recs.push(rec('🏅',fmtPts(st.best_md)+'<small> pts</small>','Miglior giornata',false,'blue'));
+  { const pm=Number(st.played_md)||0;   // 01/12/2026 — media punti a giornata, accanto alla miglior giornata
+    if(pm>0) recs.push(rec('📊',(Number(st.points||0)/pm).toFixed(1).replace('.',',')+'<small> pts</small>','Media a giornata',false,'gold')); }
   h+=`<div class="tm-chips">${recs.join('')}</div>`;
   return h;
 }
@@ -12685,7 +12880,7 @@ async function loadTeamCardAllTime(managerId){
     stats:Object.assign({},base.stats||{},{
       points:sum('points'), pos:null,
       wins:sum('wins'), leader_days:sum('leader_days'),
-      best_climb:mx('best_climb'), best_md:mx('best_md'), best_pos:mn('best_pos')
+      best_climb:mx('best_climb'), best_md:mx('best_md'), best_pos:mn('best_pos'), played_md:sum('played_md')
     })
   });
 }
@@ -14461,6 +14656,9 @@ function renderLB(){
     lr.innerHTML = mdObj
       ? `<button class="pag-open-btn" onclick="openRecap(${idn},false)"><span class="pag-open-em">📊</span><span class="pag-open-tx"><b>Pagellone</b><small>${esc(mdObj.label)}</small></span><span class="pag-open-arr">→</span></button>`
       : '';
+    const rw=document.getElementById('mdResWrap');   // il risultato sta in alto, sopra la classifica della giornata
+    if(rw) rw.innerHTML = mdObj ? `<div id="mdResBox">${mdResultHTML(idn)}</div>` : '';
+    if(mdObj && !_mdRes[idn]) loadMdResult(idn);
   }
   const isTop = (selStandingsMd==='scorers' || selStandingsMd==='assists');
   const lbTop=document.getElementById('lbTop');
@@ -14493,6 +14691,70 @@ function renderLB(){
     fcMdPrefetch(selStandingsMd);      // 21/10/2026: formazioni pronte prima del tocco
     fcRecapPrefetch(selStandingsMd);   // e anche il pagellone, se la giornata e' chiusa
   }
+}
+/* ==========================================================================
+   01/12/2026 — RISULTATO DELLA PARTITA nella classifica di giornata
+   Gol di una squadra = gol dei suoi giocatori + autogol degli avversari,
+   oppure i gol subiti dagli avversari se sono di piu' (gli ospiti non hanno
+   statistiche). Le squadre sono quelle di «Crea le squadre» se pubblicate,
+   altrimenti si dividono i giocatori per esito (vinto / perso). Se i numeri
+   non tornano con l'esito, si mostra solo chi ha vinto, senza punteggio.
+   ========================================================================== */
+const _mdRes={};
+let _mdResOpen=false;
+async function loadMdResult(md){
+  try{
+    const [D,tR]=await Promise.all([fcMdData(md), sb.rpc('get_md_teams',{p_md:md}).then(r=>r,()=>({data:null}))]);
+    _mdRes[md]=mdResultCalc(D.stats||{}, (tR&&!tR.error)?tR.data:null) || {none:true};
+  }catch(_){ _mdRes[md]={none:true}; }
+  if(String(selStandingsMd)===String(md)){ const b=document.getElementById('mdResBox'); if(b) b.innerHTML=mdResultHTML(md); }
+}
+function mdResultCalc(stats,teams){
+  const ids=Object.keys(stats).map(Number);
+  if(!ids.some(id=>['V','S','P'].indexOf(stats[id].esito)>=0)) return null;
+  let A,B,named=false;
+  if(teams && Array.isArray(teams.a) && Array.isArray(teams.b) && teams.a.length && teams.b.length){ A=teams.a; B=teams.b; named=true; }
+  else{
+    A=ids.filter(id=>stats[id].esito==='V').map(p=>({p}));
+    B=ids.filter(id=>stats[id].esito==='S').map(p=>({p}));
+    if(!A.length||!B.length) return null;
+  }
+  const pid=arr=>arr.filter(e=>e&&e.p!=null).map(e=>Number(e.p));
+  const sum=(arr,k)=>arr.reduce((t,id)=>t+(Number((stats[id]||{})[k])||0),0);
+  const aI=pid(A), bI=pid(B);
+  const ga=Math.max(sum(aI,'gol')+sum(bI,'og'), sum(bI,'gs'));
+  const gb=Math.max(sum(bI,'gol')+sum(aI,'og'), sum(aI,'gs'));
+  const es=arr=>{ for(const id of arr){ const e=(stats[id]||{}).esito; if(e) return e; } return ''; };
+  const ea=es(aI), eb=es(bI);
+  const side=(arr,lab,g)=>({lab, g, list:arr.map(e=>{
+      if(e&&e.p!=null){ const p=players.find(x=>x.id===Number(e.p)); if(!p) return null; const st=stats[p.id]||{}; return {n:p.name,r:p.role||'',gol:st.gol||0}; }
+      if(e&&e.g) return {n:String(e.g),r:e.r||'',gol:0,guest:true};
+      return null; }).filter(Boolean)});
+  let sa=side(A,named?'Blu':'Vincitori',ga), sb2=side(B,named?'Bianchi':'Sconfitti',gb);
+  const draw=(ea==='P'||eb==='P');
+  if(!draw && ea==='S' && eb!=='S'){ const t=sa; sa=sb2; sb2=t; }      // chi ha vinto sempre a sinistra
+  const okScore = draw ? (sa.g===sb2.g) : (sa.g>sb2.g);
+  return {draw, okScore, named, w:sa, l:sb2};
+}
+function mdResToggle(){ _mdResOpen=!_mdResOpen; const b=document.getElementById('mdResBox'); if(b) b.innerHTML=mdResultHTML(parseInt(selStandingsMd)); }
+function mdResultHTML(md){
+  const R=_mdRes[md];
+  if(!R) return '<div class="mdres load"><span class="mdres-spin"></span>Carico il risultato</div>';
+  if(R.none) return '';
+  const ic=s=>R.named?(s.lab==='Blu'?'🔵 ':'⚪ '):'';
+  const score=R.okScore?`<b class="mdres-sc">${R.w.g}<i>–</i>${R.l.g}</b>`:`<b class="mdres-sc vs">${R.draw?'Pari':'vs'}</b>`;
+  const sub=R.draw?'Pareggio':(R.named?('Hanno vinto i '+esc(R.w.lab)):'');
+  const col=(s,cls)=>`<div class="mdt-c ${cls}"><h4>${ic(s)}${esc(s.lab)}</h4>`+s.list.map(x=>
+      `<div class="mdt-p"><span class="r">${x.r?esc(x.r):'—'}</span><span class="n">${esc(x.n)}</span>`
+      +(x.gol?`<span class="gl">${x.gol>3?'⚽<small>×'+x.gol+'</small>':'⚽'.repeat(x.gol)}</span>`:'')
+      +(x.guest?'<span class="gt">ospite</span>':'')+'</div>').join('')+'</div>';
+  return `<div class="mdres${_mdResOpen?' open':''}">
+      <div class="mdres-k">Risultato della partita</div>
+      <div class="mdres-row"><span class="mdres-t w">${ic(R.w)}${esc(R.w.lab)}</span>${score}<span class="mdres-t">${ic(R.l)}${esc(R.l.lab)}</span></div>
+      ${sub?`<div class="mdres-sub">${sub}</div>`:''}
+      <button type="button" class="mdres-btn" onclick="mdResToggle()">${_mdResOpen?'Nascondi le squadre ▲':'Vedi le squadre ▼'}</button>
+      ${_mdResOpen?`<div class="mdt-g">${col(R.w,R.w.lab==='Bianchi'?'b':'a')}${col(R.l,R.l.lab==='Blu'?'a':'b')}</div>`:''}
+    </div>`;
 }
 /* ==========================================================================
    MARCATORI E ASSIST — due classifiche, sempre legate a un periodo
@@ -14584,6 +14846,7 @@ async function loadMatchdaysList(){
   matchdaysList=data||[];
   if(selStandingsMd && selStandingsMd!=='scorers' && selStandingsMd!=='assists'
      && !matchdaysList.some(m=>String(m.id)===String(selStandingsMd))) selStandingsMd='';
+  renderStreak();
 }
 async function onSelectStandingsMd(){
   const sel=document.getElementById('mdSelect');
@@ -15093,29 +15356,44 @@ function setNav(id){
 }
 function openSettings(){
   setAvatarDraft=profile.avatar;
+  setCoachDraft=profile.coach_avatar||null;   // 30/11/2026
   setLogoDraft=profile.logo||null;
   const isPlayer=profile.is_player!==false;
   document.getElementById('setTeamName').textContent=profile.team_name;
   document.getElementById('setPlayerName').textContent=(!amManager()?'Giocatore \u00b7 ':(isPlayer?'Giocatore: ':'Allenatore \u00b7 '))+profile.player_name;
   document.getElementById('setPlayerCardLab').textContent=isPlayer?'Nome personaggio':'Il tuo nome';
-  document.getElementById('setAvatarCard').style.display=isPlayer?'block':'none';
+  document.getElementById('setAvatarCard').style.display=(isPlayer||coaches.length||XMAS.mine('coach').length)?'block':'none';   // 30/11/2026: anche chi e' solo allenatore
   { /* 5.1 — senza squadra: via il nome squadra e il logo, dentro il riquadro per crearla */
     const mgr=amManager();
     const tc=document.getElementById('setTeamCard');  if(tc) tc.style.display=mgr?'':'none';
-    const lc=document.getElementById('setLogoCard');  if(lc) lc.style.display=(mgr&&isPlayer)?'':'none';
+    const lc=document.getElementById('setLogoCard');  if(lc) lc.style.display=mgr?'':'none';   // 30/11/2026: anche chi e' solo allenatore
     const nt=document.getElementById('noTeamCard');   if(nt) nt.style.display=mgr?'none':'';
   }
   document.getElementById('setNameInput').value=profile.team_name;
   document.getElementById('setPlayerInput').value=profile.player_name;
-  document.getElementById('setPreview').innerHTML=isPlayer?avatarImg(profile.avatar,50):(profile.logo?logoImg(profile.logo,56):'<span class="prof-emo">👔</span>');
+  document.getElementById('setPreview').innerHTML=isPlayer?avatarImg(profile.avatar,50):(profile.coach_avatar?avatarImg(profile.coach_avatar,50):(profile.logo?logoImg(profile.logo,56):'<span class="prof-emo">👔</span>'));
   { const tl=document.getElementById('setTeamLogo'); if(tl) tl.innerHTML=(isPlayer&&profile.logo)?logoImg(profile.logo,18):''; }
-  document.getElementById('setGrid').innerHTML=avatars.map(a=>`<div class="avopt ${a.name===setAvatarDraft?'on':''}" data-n="${a.name}" onclick="pickSet('${a.name}')"><img src="${a.url}"></div>`).join('')
+  if(!isPlayer) document.getElementById('setGrid').innerHTML=coaches.map(a=>`<div class="avopt ${a.name===setCoachDraft?'on':''}" data-n="${a.name}" onclick="pickSet('${a.name}')"><img src="${a.url}"></div>`).join('')
+    +XMAS.mine('coach').map(n=>`<div class="avopt ${n===setCoachDraft?'on':''}" data-n="${n}" onclick="pickSet('${n}')"><img src="${xmasUrl(n)}"></div>`).join('');
+  else document.getElementById('setGrid').innerHTML=avatars.map(a=>`<div class="avopt ${a.name===setAvatarDraft?'on':''}" data-n="${a.name}" onclick="pickSet('${a.name}')"><img src="${a.url}"></div>`).join('')
     +(XMAS.mine('avatar').map(n=>`<div class="avopt ${n===setAvatarDraft?'on':''}" data-n="${n}" onclick="pickSet('${n}')"><img src="${xmasUrl(n)}"></div>`).join(''));
+  { /* 01/12/2026 — il ruolo lo cambia anche il giocatore, non solo l'admin */
+    const mp=isPlayer?myPlayer():null;
+    setRoleDraft=mp?(mp.role||null):null;
+    const rc=document.getElementById('setRoleCard'); if(rc) rc.style.display=mp?'':'none';
+    renderSetRole();
+  }
   renderSetLogo();
   renderAvCur(); collapseDisc('av'); collapseDisc('logo'); renderProfHero();
   if(canOp()){ loadInvite(); }
   if(profile.is_admin){ renderManage(); loadSchedule(); loadCreditConfig(); renderVices(); }
   renderNotifBtn(); renderMaintBtn(); renderMaintBox(); renderHelpBox(); renderRuleRows();
+}
+let setRoleDraft=null;
+function renderSetRole(){
+  const el=document.getElementById('setRoleSw'); if(!el) return;
+  const b=(r,lab)=>`<button type="button" class="styb ${setRoleDraft===r?'on':''}" onclick="setRoleDraft='${r}';renderSetRole()">${lab}</button>`;
+  el.innerHTML=b('ATT','Attaccante')+b('DIF','Difensore')+b('POR','Portiere');
 }
 function renderSetLogo(){
   const grid=document.getElementById('setLogoGrid');
@@ -15126,7 +15404,8 @@ function renderSetLogo(){
   renderLogoCur();
 }
 /* anteprime "scelta attuale" mostrate quando la tendina è chiusa */
-function renderAvCur(){ const el=document.getElementById('setAvCur'); if(el) el.innerHTML=setAvatarDraft?avatarImg(setAvatarDraft,44):'<span class="none">Nessun avatar</span>'; }
+function _setAvD(){ return (profile && profile.is_player===false) ? setCoachDraft : setAvatarDraft; }   // 30/11/2026
+function renderAvCur(){ const el=document.getElementById('setAvCur'); const d=_setAvD(); if(el) el.innerHTML=d?avatarImg(d,44):'<span class="none">Nessun avatar</span>'; }
 function renderLogoCur(){ const el=document.getElementById('setLogoCur'); if(el) el.innerHTML=setLogoDraft?logoImg(setLogoDraft,44):'<span class="none">Nessun logo scelto</span>'; }
 /* apri/chiudi la tendina avatar o logo */
 function toggleDisc(which){
@@ -15142,7 +15421,7 @@ function collapseDisc(which){
   if(body) body.style.display='none'; if(head) head.classList.remove('open');
 }
 function pickSetLogo(name){ setLogoDraft=name; renderSetLogo(); renderProfHero(); }
-function pickSet(name){ setAvatarDraft=name; renderAvCur(); document.getElementById('setGrid').querySelectorAll('.avopt').forEach(el=>el.classList.toggle('on',el.getAttribute('data-n')===name)); renderProfHero(); }
+function pickSet(name){ if(profile && profile.is_player===false) setCoachDraft=name; else setAvatarDraft=name; renderAvCur(); document.getElementById('setGrid').querySelectorAll('.avopt').forEach(el=>el.classList.toggle('on',el.getAttribute('data-n')===name)); renderProfHero(); }
 /* anteprima in testa al Profilo: segue le scelte non ancora salvate */
 function renderProfHero(){
   if(!profile) return;
@@ -15152,11 +15431,12 @@ function renderProfHero(){
   const ni=document.getElementById('setNameInput'), pi=document.getElementById('setPlayerInput');
   if(av){
     if(isPlayer && setAvatarDraft) av.innerHTML=pzStage(setAvatarDraft,112,'cy');
+    else if(!isPlayer && setCoachDraft) av.innerHTML=pzStage(setCoachDraft,112,'cy');   // 30/11/2026
     else if(setLogoDraft) av.innerHTML='<span class="ph-bigl">'+logoImg(setLogoDraft,84)+'</span>';
     else av.innerHTML='<span class="ph-bigl emo">'+(isPlayer?'\u26bd':'\ud83d\udc54')+'</span>';
-    av.classList.toggle('logo',!(isPlayer && setAvatarDraft));
+    av.classList.toggle('logo',!((isPlayer && setAvatarDraft)||(!isPlayer && setCoachDraft)));
   }
-  if(lg) lg.innerHTML=(setLogoDraft && isPlayer && setAvatarDraft)?logoImg(setLogoDraft,24):'';
+  if(lg) lg.innerHTML=(setLogoDraft && ((isPlayer && setAvatarDraft)||(!isPlayer && setCoachDraft)))?logoImg(setLogoDraft,24):'';
   if(tm) tm.textContent=((ni&&ni.value.trim())||profile.team_name||'La tua squadra');
   if(pl) pl.textContent=(isPlayer?'Giocatore \u00b7 ':'Allenatore \u00b7 ')+((pi&&pi.value.trim())||profile.player_name||'');
 }
@@ -15164,13 +15444,21 @@ function renderProfHero(){
 document.getElementById('setSaveBtn').onclick=async function(){
   const team=document.getElementById('setNameInput').value.trim()||profile.team_name;
   const pname=document.getElementById('setPlayerInput').value.trim()||profile.player_name;
-  const {error}=await sb.from('profiles').update({team_name:team,player_name:pname,avatar:setAvatarDraft,logo:setLogoDraft}).eq('id',user.id);
+  const _upd={team_name:team,player_name:pname,avatar:setAvatarDraft,logo:setLogoDraft};
+  if(profile.is_player===false && setCoachDraft!==(profile.coach_avatar||null)) _upd.coach_avatar=setCoachDraft;   // 30/11/2026
+  const {error}=await sb.from('profiles').update(_upd).eq('id',user.id);
   if(error){toast(errText(error));return;}
   if(profile.is_player!==false && profile.player_name){
     await sb.from('players').update({name:pname,avatar:setAvatarDraft}).eq('owner_id',user.id).eq('name',profile.player_name);
   }
+  let roleErr=null;
+  { const mp=(profile.is_player!==false)?myPlayer():null;   // 01/12/2026 — ruolo scelto dal giocatore
+    if(mp && setRoleDraft && setRoleDraft!==mp.role){
+      const r=await sb.rpc('set_my_role',{p_role:setRoleDraft});
+      if(r.error) roleErr=/set_my_role|PGRST202|schema cache/i.test(String(r.error.message||''))?'Cambio ruolo non ancora attivo: avvisa l\u2019amministratore':errText(r.error);
+    } }
   profile=await loadProfile(); await loadTeamLogos(); await loadPlayers(); await loadStandings();
-  applyProfile(); renderAll(); openSettings(); toast('Modifiche salvate');
+  applyProfile(); renderAll(); openSettings(); toast(roleErr||'Modifiche salvate');
 };
 /* 5.1 — da «solo giocatore» a giocatore + allenatore, senza rifare l'account:
    il profilo è lo stesso, cambia solo il nome squadra e il flag. Le giornate
@@ -16645,7 +16933,7 @@ function dismissLogoIntro(){
 let recapData=null, recapCards=[], recapIdx=0, recapMd=null, recapBusy=false, _recapPending=false, _shareCanvas=null, recapExtra=null;
 let recapMode='md';   // 'md' = pagellone di giornata · 'season' = recap di fine stagione
 // auto-avanzamento "a storie": durata per scena (le scene finali standings/share non avanzano da sole)
-const PAG_DUR={cover:3200, you:6200, topflop:5400, leaders:5200, captains:5200, verdict:5800, forma:5000,
+const PAG_DUR={cover:3200, you:6200, topflop:5400, voti:7000, leaders:5200, captains:5200, verdict:5800, forma:5000,
                numbers:4600, capo:4200, movers:4600, modules:4800, winner:6200, mvp:5400, standings:5600,
                // recap di stagione: scene un filo più lunghe, c'è più da leggere
                scover:3600, snumbers:5600, srecords:5200, syou:6400, spath:6400, sloyal:5400,
@@ -16926,6 +17214,15 @@ async function loadRecapExtra(md){
       if(bomber||assistman||wall) ex.leaders={bomber,assistman,wall};
     }catch(_){}
 
+    // ---------- TUTTI I VOTI, dal piu' alto al piu' basso, con vinto/perso (01/12/2026) ----------
+    try{
+      const vs=Object.keys(avg).map(Number)
+        .filter(pid=>!isAbs(pid) && avg[pid] && isFinite(Number(avg[pid].v)) && Number(avg[pid].v)>0 && players.some(x=>x.id===pid))
+        .map(pid=>{ const pi=pInfo(pid), st=stats[pid]||{}; return {name:pi.name, avatar:pi.avatar, v:Number(avg[pid].v), esito:st.esito||''}; })
+        .sort((a,b)=>(b.v-a.v)||String(a.name).localeCompare(String(b.name)));
+      if(vs.length) ex.voti=vs;
+    }catch(_){}
+
     // ---------- PODIO DI GIORNATA (1-2-3) + Fanalino di coda (ultimo) ----------
     try{
       const gsP=await mdRows(md);
@@ -16984,6 +17281,7 @@ function buildRecapCards(d, ex){
   const c=[{t:'cover'}];
   if(ex.mine) c.push({t:'you'});                                   // ⭐ la tua giornata (rosa inclusa)
   if(d.top_player || (ex.reparti&&(ex.reparti.att||ex.reparti.dif||ex.reparti.por))) c.push({t:'topflop'});
+  if(ex.voti&&ex.voti.length) c.push({t:'voti'});                  // tutti i voti in ordine, con vinto/perso (01/12/2026)
   if(ex.leaders&&(ex.leaders.bomber||ex.leaders.assistman||ex.leaders.wall)) c.push({t:'leaders'}); // ⚽ più gol · 🎯 più assist · 🧤 muro
   if(ex.captains&&ex.captains.top) c.push({t:'captains'}); // 🎖️ miglior/peggior capitano schierato (riscritto chiaro)
   if(d.mvp) c.push({t:'mvp'});       // 🏆 MVP della giornata (solo l'MVP, se votato)
@@ -17046,7 +17344,7 @@ function av(name,px){ return avatarImg(name,px); }
    avatar fosse piu' largo del previsto `object-fit:contain` lo fa rientrare.
    ========================================================================== */
 function pzFig(name,h){
-  const a=avatars.find(x=>x.name===name)||xmasRef(name);
+  const a=avatars.find(x=>x.name===name)||coaches.find(x=>x.name===name)||xmasRef(name);
   if(!a) return `<span class="pz-noav" style="height:${h}px;width:${Math.round(h*.62)}px;font-size:${Math.round(h*.3)}px">?</span>`;
   return `<img class="pz-img" src="${a.url}" alt="" draggable="false" style="height:${h}px;width:auto;max-width:${Math.round(h*.95)}px">`;
 }
@@ -17141,6 +17439,21 @@ function renderRecapHTML(card, d){
       return `<div class="pag-eyebrow">Top, Flop &amp; Reparti</div>${duo}
         ${has?`<div class="pz-subh">Migliori per reparto</div>
         <div class="pz-reps">${rep('Attacco',R.att,'cy')}${rep('Difesa',R.dif,'v')}${rep('Porta',R.por,'g')}</div>`:''}`;
+    }
+    case 'voti':{
+      const V=ex.voti||[];
+      const ES={V:['v','Vinto'],S:['s','Perso'],P:['p','Pari']};
+      const rows=V.map((p,i)=>{
+        const e=ES[p.esito];
+        return `<div class="pz-vrow${i===0?' lead':''}" style="--d:${Math.min(i,12)}">
+          <div class="pz-vpos">${i+1}</div><div class="pz-pav">${pzFig(p.avatar,36)}</div>
+          <div class="pz-fnm"><b>${esc(p.name)}</b></div>
+          ${e?`<span class="pz-ves ${e[0]}">${e[1]}</span>`:''}
+          <div class="pz-vv">${String(Math.round(p.v*100)/100).replace('.',',')}</div></div>`;
+      }).join('');
+      return `<div class="pag-eyebrow">Tutti i voti</div>
+        <div class="pz-lsub">Dal più alto al più basso</div>
+        <div class="pz-vlist">${rows}</div>`;
     }
     case 'leaders':{
       const L=ex.leaders||{};
