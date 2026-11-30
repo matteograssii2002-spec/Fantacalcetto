@@ -458,8 +458,7 @@
     <button class="orow" id="chkCard" style="--c:47,217,138" onclick="openDetail('chk')"><span class="oi">&#129658;</span><span class="ol"><b>Controlli</b><small>Se tutto quello che deve girare sta girando</small><span class="rt" id="chkCount"></span></span><span class="oc">&rsaquo;</span></button>
     <button class="orow" id="liveCard" style="display:none;--c:63,151,255" onclick="openDetail('live')"><span class="oi">&#9917;</span><span class="ol"><b>Giornate vive adesso</b><small>Aperte in questo momento, in tutte le leghe</small><span class="rt" id="liveCount"></span></span><span class="oc">&rsaquo;</span></button>
     <button class="orow" id="ovlCard" style="--c:140,92,255" onclick="openDetail('ovl')"><span class="oi">&#128201;</span><span class="ol"><b>Limiti dei servizi</b><small>Connessioni, email, richieste, quota</small><span class="rt" id="ovlCount"></span></span><span class="oc">&rsaquo;</span></button>
-    <button class="orow" style="--c:255,194,61" onclick="openDetail('can')"><span class="oi">&#128241;</span><span class="ol"><b>Da dove giocano</b><small>App Store, Google Play, PWA, browser</small><span class="rt" id="canBase"></span></span><span class="oc">&rsaquo;</span></button>
-    <button class="orow" style="--c:46,196,255" onclick="openDetail('ado')"><span class="oi">&#128242;</span><span class="ol"><b>Come viene usata</b><small>App sulla Home, notifiche, versione</small><span class="rt" id="adoBase"></span></span><span class="oc">&rsaquo;</span></button>
+    <button class="orow" style="--c:255,194,61" onclick="openDetail('can')"><span class="oi">&#128241;</span><span class="ol"><b>Da dove giocano</b><small>App, PWA, browser, notifiche e versioni</small><span class="rt" id="canBase"></span></span><span class="oc">&rsaquo;</span></button>
   </div>
 
   <!-- ============ LEGHE ============ -->
@@ -587,11 +586,9 @@
     </div>
     <div class="dtsec" id="dt-can" style="display:none">
       <div class="card"><div id="canBars"><div class="skel">Carico&hellip;</div></div></div>
-      <div class="card"><div id="canList"></div></div>
-    </div>
-    <div class="dtsec" id="dt-ado" style="display:none">
       <div class="card"><div id="adoBars"><div class="skel">Carico&hellip;</div></div></div>
       <div class="card"><div id="adoVers"></div></div>
+      <div class="card"><div id="canList"></div></div>
     </div>
   </div>
   </div>
@@ -899,9 +896,7 @@ const DETAILS={
   live:{t:'Giornate vive adesso',
         s:'Le giornate aperte in questo momento in tutte le leghe, con la fase in cui sono e i promemoria che dovevano partire.'},
   can: {t:'Da dove giocano',
-        s:'Per ogni account: App Store, Google Play, PWA sulla Home o browser. Conta il dispositivo usato per ultimo negli ultimi 30 giorni; i bollini mostrano tutti quelli usati.'},
-  ado: {t:'Come viene usata',
-        s:'Quante persone hanno davvero l\u2019app sulla Home, quante hanno le notifiche accese e quante sono sulla versione pi\u00f9 recente. La base del conto \u00e8 chi ha aperto l\u2019app almeno una volta da quando la misuriamo.'}
+        s:'Per ogni account: App Store, Google Play, PWA sulla Home o browser (conta il dispositivo usato per ultimo negli ultimi 30 giorni; i bollini mostrano tutti quelli usati). Sotto: notifiche accese e versioni in uso.'}
 };
 function openDetail(k){
   const d=DETAILS[k]; if(!d) return;
@@ -1080,7 +1075,8 @@ function renderCanList(){
     const tags=canTags(p.canali,p.principale)
       || '<span class="tg '+(p.principale==='mai'?'bad':'warn')+'">'+esc(CAN_NOMI[p.principale]||'—')+'</span>';
     const sub=[esc(p.player_name||''), esc(p.lega||'—'), esc(p.email||'—'),
-               p.ultimo?('ultimo accesso '+ago(p.ultimo)):'mai aperta'].filter(Boolean).join(' · ');
+               p.ultimo?('ultimo accesso '+ago(p.ultimo)):'mai aperta',
+               p.dal_login?'visto dal login':''].filter(Boolean).join(' · ');
     return '<div class="prow"><div class="phead" style="cursor:default"><div class="pinfo"><b>'+esc(p.team_name||'—')+'</b><small>'+sub+'</small></div>'
       +'<div class="ptags">'+tags+'</div></div></div>';
   }).join('');
@@ -1123,9 +1119,7 @@ function renderAdoption(a,p){
   const aggiornate=versioni.length?versioni[0].n:0;
 
   box.innerHTML =
-      bar('g','App installata sulla Home', a.installate||0, m,
-          (a.installate||0)<m ? 'Chi gioca dal browser su iPhone non riceve nessuna notifica.' : '')
-    + bar('','Notifiche accese', a.push_attive||0, m,
+      bar('','Notifiche accese', a.push_attive||0, m,
           (a.push_bloccate? a.push_bloccate+' le hanno bloccate dal telefono. ':'')
           +((a.push_da_fare||0)? (a.push_da_fare+' non hanno ancora risposto alla richiesta.'):''))
     + (ultima ? bar('o','Sulla versione '+esc(ultima), aggiornate, m,
