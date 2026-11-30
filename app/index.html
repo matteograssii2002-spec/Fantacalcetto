@@ -1089,6 +1089,22 @@
   .nbanner.home .nb-go{background:var(--gold);color:#2a1f05}
   /* Card presenze in home (modalità giocatori) */
   .hpcard{background:linear-gradient(160deg,rgba(255,194,61,.13),rgba(16,36,67,.65));border:1px solid rgba(255,194,61,.34);border-radius:18px;padding:16px 16px 14px;margin:14px 0 4px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+  /* 22/11 banner FC coins in home */
+  #homeCoins.fccb{position:relative;overflow:hidden;padding:12px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease}
+  #homeCoins.fccb:active{transform:scale(.985)}
+  #homeCoins.fccb::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,226,140,.16),transparent);transform:skewX(-18deg);animation:fccbSheen 6s ease-in-out infinite;pointer-events:none}
+  @keyframes fccbSheen{0%,72%{left:-60%}100%{left:130%}}
+  .fccb-row{display:flex;align-items:center;gap:12px}
+  .fccb-ring{position:relative;flex:0 0 46px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center}
+  .fccb-ring>span{width:36px;height:36px;border-radius:50%;background:#0f2442;display:grid;place-items:center;font-size:19px;animation:fccbBob 3.2s ease-in-out infinite}
+  @keyframes fccbBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+  .fccb-txt{flex:1;min-width:0}
+  .fccb-t{font-weight:800;font-size:14.5px;display:flex;align-items:baseline;gap:6px}
+  .fccb-t em{font-style:normal;color:#ffcf4a;font-size:13px}
+  .fccb-s{color:var(--muted,#8aa3c2);font-size:12.5px;line-height:1.35;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fccb-s b{color:#ffe3a1;font-weight:700}
+  .fccb-go{flex:0 0 auto;background:linear-gradient(135deg,#ffcf4a,#f5a623);color:#1a1300;font-weight:800;font-size:12.5px;padding:7px 11px;border-radius:999px;white-space:nowrap}
+  @media (prefers-reduced-motion:reduce){#homeCoins.fccb::after,.fccb-ring>span{animation:none}}
   .hpcard .hp-top{display:flex;align-items:center;gap:8px;font-family:'Bricolage Grotesque';font-weight:800;font-size:15px;color:var(--gold-soft)}
   .hpcard .hp-dot{width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(255,194,61,.18);animation:hpPulse 1.8s ease-in-out infinite}
   @keyframes hpPulse{0%,100%{opacity:1}50%{opacity:.45}}
@@ -3421,6 +3437,7 @@
     </div>
     <div class="hpcard" id="homeValuePoll" style="display:none"></div>
     <div class="hpcard" id="homePresence" style="display:none"></div>
+    <div class="hpcard" id="homeCoins" style="display:none"></div>
     <div class="section-h"><h2>Classifica</h2><a onclick="go('classifica')">Vedi tutti</a></div>
     <div class="mini-board" id="miniBoard"></div>
     <div id="homeStatsWrap" style="display:none">
@@ -3526,6 +3543,7 @@
       <div class="setgrp">Altro</div>
       <button class="navrow t-slate" id="rowInstall" onclick="openInstallHelp()"><span class="ic">📲</span><span class="lab">Installa sulla Home<small id="rowInstallSub">Icona sua, schermo intero, notifiche</small></span><span class="go">›</span></button>
       <button class="navrow t-slate" id="rowReview" onclick="fcReviewOpen()" style="display:none"><span class="ic">⭐</span><span class="lab">Lascia una recensione<small>Ci aiuti a far conoscere FantaCalcetto</small></span><span class="go">›</span></button>
+      <button class="navrow t-slate" id="rowAds" onclick="fcAdsPrivacy()" style="display:none"><span class="ic">📺</span><span class="lab">Privacy e annunci<small>Come gli annunci usano i tuoi dati</small></span><span class="go">›</span></button>
       <button class="navrow t-slate" onclick="setNav('page-privacy')"><span class="ic">🔒</span><span class="lab">Privacy e dati<small>Informativa, termini, cancellazione</small></span><span class="go">›</span></button>
       <button class="navrow t-slate" id="rowAccounts" onclick="openAccounts()"><span class="ic">👥</span><span class="lab">Cambia account<small>Passa a un altro tuo account o aggiungilo</small></span><span class="go">›</span></button>
       <div class="setfoot">
@@ -5912,7 +5930,9 @@ function fcPushState(){
 }
 let _lastTouch=0;
 function touchDevice(force, minuti){
-  if(!sb||!user) return;
+  /* 30/11/2026 — senza profilo touch_device non registra niente: prima il tentativo andava a
+     vuoto ma contava come fatto, e per 30 minuti non si riprovava (i nuovi restavano «mai») */
+  if(!sb||!user||!profile) return;
   /* 4.7 — la finestra e' un parametro: il giro dei 5 minuti serve a sapere
      quante persone sono DENTRO adesso, che e' il numero su cui si regge il
      tetto in ingresso (capacity_status). Una riga aggiornata ogni mezz'ora
@@ -5929,6 +5949,20 @@ function touchDevice(force, minuti){
       p_push:fcPushState()
     }).then(()=>{}).catch(()=>{});   // mai .catch() diretto: non è una Promise vera
   }catch(_){ }
+}
+/* 30/11/2026 — i passaggi del primo ingresso vanno ognuno per conto suo: se uno va in errore
+   gli altri partono lo stesso, e l'errore finisce nel registro incidenti della console
+   (tipo «avvio_<passaggio>»), cosi' si vede quale si rompe. */
+function fcStep(nome, fn){
+  try{
+    const r=fn();
+    if(r && typeof r.then==='function') r.then(null, e=>fcStepErr(nome, e));
+    return r;
+  }catch(e){ fcStepErr(nome, e); return undefined; }
+}
+function fcStepErr(nome, e){
+  try{ console.error('avvio '+nome, e); }catch(_){ }
+  try{ fcIncident('avvio_'+nome, String((e&&e.message)||e||'').slice(0,200)+' \u00b7 '+(IS_NATIVE?NATIVE_OS+'-app':'web')); }catch(_){ }
 }
 /* l'app torna in primo piano: è il momento in cui lo stato può essere cambiato
    davvero (installata nel frattempo, notifiche concesse, versione nuova) */
@@ -5957,6 +5991,10 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) touchDe
    un errore di rete).
    ========================================================================== */
 const FC_GATE_KEY='fc_gate_cfg', FC_GATE_WARN_KEY='fc_gate_warn_day';
+/* 30/11/2026 — finche' il controllo app_gate non da' via libera il gioco non parte. Prima la
+   sessione salvata faceva partire afterLogin SOTTO la schermata di blocco: il gioco si caricava
+   per niente e la console contava come accesso chi vedeva solo il blocco. */
+let _fcGateWait=true;
 const FC_QR_PATH='M0 0h7v1h-7zM8 0h3v1h-3zM16 0h1v1h-1zM19 0h2v1h-2zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM11 1h4v1h-4zM16 1h3v1h-3zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h2v1h-2zM13 2h4v1h-4zM19 2h2v1h-2zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h4v1h-4zM13 3h5v1h-5zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM9 4h2v1h-2zM14 4h6v1h-6zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h4v1h-4zM18 5h3v1h-3zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM8 7h1v1h-1zM15 7h3v1h-3zM19 7h2v1h-2zM0 8h1v1h-1zM2 8h2v1h-2zM5 8h3v1h-3zM9 8h1v1h-1zM12 8h1v1h-1zM14 8h6v1h-6zM22 8h1v1h-1zM25 8h1v1h-1zM27 8h2v1h-2zM1 9h4v1h-4zM8 9h1v1h-1zM10 9h2v1h-2zM14 9h1v1h-1zM17 9h8v1h-8zM28 9h1v1h-1zM2 10h1v1h-1zM6 10h1v1h-1zM9 10h3v1h-3zM13 10h2v1h-2zM18 10h1v1h-1zM20 10h2v1h-2zM23 10h2v1h-2zM26 10h2v1h-2zM2 11h1v1h-1zM5 11h1v1h-1zM9 11h3v1h-3zM13 11h1v1h-1zM18 11h3v1h-3zM23 11h2v1h-2zM28 11h1v1h-1zM0 12h1v1h-1zM3 12h1v1h-1zM5 12h3v1h-3zM9 12h1v1h-1zM12 12h6v1h-6zM19 12h1v1h-1zM25 12h2v1h-2zM0 13h3v1h-3zM5 13h1v1h-1zM7 13h2v1h-2zM11 13h6v1h-6zM19 13h1v1h-1zM22 13h2v1h-2zM26 13h3v1h-3zM3 14h1v1h-1zM5 14h2v1h-2zM9 14h1v1h-1zM12 14h2v1h-2zM19 14h2v1h-2zM22 14h3v1h-3zM26 14h3v1h-3zM0 15h1v1h-1zM3 15h3v1h-3zM7 15h3v1h-3zM11 15h2v1h-2zM14 15h2v1h-2zM23 15h2v1h-2zM27 15h1v1h-1zM0 16h4v1h-4zM5 16h7v1h-7zM13 16h1v1h-1zM15 16h1v1h-1zM18 16h1v1h-1zM20 16h2v1h-2zM24 16h2v1h-2zM27 16h1v1h-1zM3 17h3v1h-3zM8 17h1v1h-1zM10 17h4v1h-4zM15 17h1v1h-1zM18 17h1v1h-1zM20 17h1v1h-1zM23 17h1v1h-1zM25 17h3v1h-3zM0 18h1v1h-1zM2 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM15 18h1v1h-1zM20 18h1v1h-1zM22 18h2v1h-2zM26 18h1v1h-1zM2 19h1v1h-1zM4 19h2v1h-2zM10 19h1v1h-1zM12 19h1v1h-1zM15 19h3v1h-3zM19 19h2v1h-2zM22 19h1v1h-1zM26 19h1v1h-1zM1 20h4v1h-4zM6 20h1v1h-1zM8 20h3v1h-3zM12 20h1v1h-1zM14 20h13v1h-13zM8 21h5v1h-5zM18 21h1v1h-1zM20 21h1v1h-1zM24 21h5v1h-5zM0 22h7v1h-7zM8 22h1v1h-1zM10 22h3v1h-3zM14 22h1v1h-1zM16 22h2v1h-2zM19 22h2v1h-2zM22 22h1v1h-1zM24 22h2v1h-2zM27 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h2v1h-2zM11 23h4v1h-4zM16 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h2v1h-2zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM9 24h4v1h-4zM15 24h1v1h-1zM17 24h1v1h-1zM20 24h5v1h-5zM26 24h3v1h-3zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM8 25h2v1h-2zM13 25h4v1h-4zM19 25h3v1h-3zM24 25h2v1h-2zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM8 26h1v1h-1zM12 26h1v1h-1zM18 26h2v1h-2zM21 26h1v1h-1zM23 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h2v1h-2zM15 27h1v1h-1zM18 27h1v1h-1zM20 27h1v1h-1zM23 27h1v1h-1zM25 27h1v1h-1zM27 27h1v1h-1zM0 28h7v1h-7zM8 28h3v1h-3zM12 28h1v1h-1zM14 28h2v1h-2zM18 28h3v1h-3zM25 28h1v1h-1zM27 28h1v1h-1z';
 let _gateP=null, _gateCfg=null;
 function fcGateLoad(){
@@ -6277,6 +6315,7 @@ async function boot(){
     if(_e==='SIGNED_OUT' && user && !_accSwitching && !_fcSelfOut){ toast('Sessione scaduta: accedi di nuovo'); fcReload(); return; }
     if(session) accRemember(session);   // 6.4 — la sessione (anche rinnovata) resta salvata per il cambio account
     if(_accSwitching) return;           // 6.4 — sto cambiando account: ci pensa il ricaricamento
+    if(_fcGateWait) return;             // 30/11/2026 — prima il controllo app_gate: poi ci pensa boot()
     if(session&&(!user||user.id!==session.user.id)){ user=session.user; afterLogin(); }
   });
   // se parto senza rete non ha senso proseguire: mostro subito la schermata offline
@@ -6286,6 +6325,7 @@ async function boot(){
   try{ const r=await sb.auth.getSession(); session=r&&r.data?r.data.session:null; }
   catch(_){ if(!await netAlive()){ showOffline(); return; } }
   spTo(24);
+  _fcGateWait=false;   // 30/11/2026 — controllo passato: da qui il listener puo' far entrare
   // sessione aperta dal link di recupero: prima la nuova password, poi si entra
   if(session&&_recoveryLink){ gateEnterRecovery(session.user?session.user.email:''); return; }
   if(session){
@@ -6381,6 +6421,7 @@ async function afterLogin(){
        il super-admin) e prima di caricare tutto il resto, cosi' se siamo al
        completo non si spreca nemmeno una chiamata. */
     if(await capacityGate()) return;
+    touchDevice(true);   // 30/11/2026 — battito appena c'e' il profilo (prima solo in fondo: saltava se un passaggio dopo andava in errore)
     await Promise.all([
       loadStandings().then(()=>spTo(86)),
       loadMatchdayData().then(()=>spTo(96))
@@ -6392,38 +6433,41 @@ async function afterLogin(){
       const _pend=localStorage.getItem('fc_pendingRules');
       if(profile.is_admin && _pend && String(profile.league_id)===_pend){ justCreatedLeague=true; showRulesSetup(); }
     }catch(_){}
-    loadSchedule();          // config lega (modalità portiere) per tutti gli utenti
-    loadCreditConfig();      // metodo crediti + sondaggio valori per tutti
-    ensurePush();            // riaggancia le notifiche se la subscription era scaduta
-    maybeShowNews();         // 7.1 — avviso «Novità» una volta per dispositivo (blocco NOVITÀ in fondo)
-    refreshChatUnread();     // 7.1 — pallino del tasto chat (amministratori e super-admin)
-    maybeShowLogoIntro();    // novità loghi: chiede di scegliere il logo a chi non ce l'ha ancora
-    maybeAskPassword();      // chi c'era prima del login a password: gliela chiedo una volta sola
-    maybePlanFullNotice();   // lega arrivata al tetto: una volta sola, e solo all'admin
-    fcWaitWelcome();         // 20/11/2026 — appena entrato dalla lista d'attesa: benvenuto
-    fcProStartup();          // 7.3 — Pro: acquisti in attesa, scelta della stagione, pausa sopra i 15, scadenza
-    const _qs=new URLSearchParams(location.search);
-    /* 7.1 — dalla push della chat: si apre la chat e si toglie ?chat dall'indirizzo,
-       cosi' ricaricando la pagina non si riapre da sola */
-    if(_qs.get('chat') && chatRole()){
-      setTimeout(openChat,400);
-      try{ _qs.delete('chat'); const q=_qs.toString(); history.replaceState(null,'',location.pathname+(q?'?'+q:'')+location.hash); }catch(_){ }
-    }
-    const _rp=_qs.get('recap'), _sp=_qs.get('srecap');             // deep-link dalle push
-    if(_sp && !isNaN(parseInt(_sp))){ openSeasonRecap(parseInt(_sp), false); }
-    else if(_rp && !isNaN(parseInt(_rp))){ openRecap(parseInt(_rp), false); }
-    else {
-      // fine stagione batte fine giornata: è l'evento più grosso e va visto per primo
-      maybeShowSeasonRecap().then(shown=>{ if(!shown) maybeShowRecap(); });
-    }
-    maybeAskPush();          // invito notifiche alla prima apertura (una volta per dispositivo)
+    fcStep('calendario', ()=>loadSchedule()); // config lega (modalità portiere) per tutti gli utenti
+    fcStep('crediti', ()=>loadCreditConfig()); // metodo crediti + sondaggio valori per tutti
+    fcStep('notifiche', ()=>ensurePush()); // riaggancia le notifiche se la subscription era scaduta
+    fcStep('novita', ()=>maybeShowNews()); // 7.1 — avviso «Novità» una volta per dispositivo (blocco NOVITÀ in fondo)
+    fcStep('chat', ()=>refreshChatUnread()); // 7.1 — pallino del tasto chat (amministratori e super-admin)
+    fcStep('loghi', ()=>maybeShowLogoIntro()); // novità loghi: chiede di scegliere il logo a chi non ce l'ha ancora
+    fcStep('password', ()=>maybeAskPassword()); // chi c'era prima del login a password: gliela chiedo una volta sola
+    fcStep('tetto', ()=>maybePlanFullNotice()); // lega arrivata al tetto: una volta sola, e solo all'admin
+    fcStep('attesa', ()=>fcWaitWelcome()); // 20/11/2026 — appena entrato dalla lista d'attesa: benvenuto
+    fcStep('pro', ()=>fcProStartup()); // 7.3 — Pro: acquisti in attesa, scelta della stagione, pausa sopra i 15, scadenza
+    try{ fcCoinsBoot(); }catch(_){ }   // 22/11/2026 — FC coins, annunci, consenso (solo app con AdMob)
+    fcStep('link_recap', ()=>{
+      const _qs=new URLSearchParams(location.search);
+      /* 7.1 — dalla push della chat: si apre la chat e si toglie ?chat dall'indirizzo,
+         cosi' ricaricando la pagina non si riapre da sola */
+      if(_qs.get('chat') && chatRole()){
+        setTimeout(openChat,400);
+        try{ _qs.delete('chat'); const q=_qs.toString(); history.replaceState(null,'',location.pathname+(q?'?'+q:'')+location.hash); }catch(_){ }
+      }
+      const _rp=_qs.get('recap'), _sp=_qs.get('srecap');             // deep-link dalle push
+      if(_sp && !isNaN(parseInt(_sp))){ openSeasonRecap(parseInt(_sp), false); }
+      else if(_rp && !isNaN(parseInt(_rp))){ openRecap(parseInt(_rp), false); }
+      else {
+        // fine stagione batte fine giornata: è l'evento più grosso e va visto per primo
+        maybeShowSeasonRecap().then(shown=>{ if(!shown) maybeShowRecap(); });
+      }
+    });
+    fcStep('invito_notifiche', ()=>maybeAskPush()); // invito notifiche alla prima apertura (una volta per dispositivo)
     try{ fcReviewMaybe(0); }catch(_){ }   // 13/11/2026 — recensione dopo 20 giorni (app Android)
     // prima l'installazione, poi le notifiche: senza app sulla Home le push
     // non possono funzionare (su iPhone PushManager non esiste nemmeno), quindi
     // i due banner non escono mai insieme e questo ha la precedenza
-    syncInstallRow(); fcSyncInstallBar();
-    if(!maybeShowHomeBanner()) maybeShowNotifBanner();
-    maybeShowTutorial();     // tutorial alla prima apertura (aspetta che il resto sia sparito)
+    fcStep('installa', ()=>{ syncInstallRow(); fcSyncInstallBar(); });
+    fcStep('banner', ()=>{ if(!maybeShowHomeBanner()) maybeShowNotifBanner(); });
+    fcStep('tutorial', ()=>maybeShowTutorial()); // tutorial alla prima apertura (aspetta che il resto sia sparito)
   }
   await loadMaintenance(); subscribeMaintenance();
   touchDevice();   // battito del dispositivo per la console super-admin
@@ -7795,6 +7839,7 @@ function openSeasonPicker(ctx,kind,ref){
   // prima usciva in silenzio: se l'elenco non era arrivato sembrava rotto
   if(!allSeasons.length){ toast('Sto ancora caricando le stagioni'); return; }
   if(allSeasons.length<2){ toast('C\u2019\u00e8 una stagione sola, per ora'); return; }
+  setTimeout(()=>{ try{ FCAds.inter('stagioni'); }catch(_){ } }, 700);   // 22/11/2026
   document.getElementById('sheetTitle').textContent='Stagioni';
   document.getElementById('sheetHint').textContent='Scegli quale stagione guardare. La scheda si aggiorna subito.';
   const q=(ctx==='card')
@@ -10137,6 +10182,8 @@ function proWhyText(reason){
     case 'storico': return 'Le stagioni archiviate sono consultabili con Pro.';
     case 'scaduto': return 'Pro non \u00e8 attivo e siete '+n+': senza Pro il massimo \u00e8 '+cap+'.';
     case 'rinnovo': return 'La nuova stagione parte quando finisce quella in corso.';
+    case 'ads':     return 'Con Pro la lega gioca senza pubblicit\u00e0.';
+    case 'coins':   return 'Con le FC coins sbloccate lo sconto su Pro, fino a Pro gratis.';
     default:        return 'Per le leghe con pi\u00f9 di '+cap+' partecipanti e per consultare le stagioni archiviate.';
   }
 }
@@ -10177,7 +10224,7 @@ function proPriceHTML(){
 function proTabHTML(){
   const yes='<i class="ck">\u2713</i>', no='<i class="no">\u2014</i>';
   return '<div class="pt-h"><span class="k">Cosa comprende</span><span class="a">Gratis</span><span class="b"><em>PRO</em></span></div>'
-    + PRO_TAB.map((r,i)=>`<div class="pt-r${r[2]?'':' only'}" style="--i:${i}"><span class="k"><span class="ic">${r[0]}</span>${esc(r[1])}</span>`
+    + PRO_TAB.concat((typeof FCAds!=='undefined' && FCAds.available()) ? [['\ud83d\udcfa','Senza pubblicit\u00e0',0,1]] : []).map((r,i)=>`<div class="pt-r${r[2]?'':' only'}" style="--i:${i}"><span class="k"><span class="ic">${r[0]}</span>${esc(r[1])}</span>`
         +`<span class="a">${r[2]?yes:no}</span><span class="b">${r[3]?yes:no}</span></div>`).join('');
 }
 /* App dello store: al posto della pagina Pro, una frase senza link, senza indirizzo e senza prezzi.
@@ -10198,6 +10245,7 @@ function openPro(reason){
   /* 7.3 — nell'app Pro si compra con l'acquisto in-app: la pagina si apre ovunque */
   const pg=document.getElementById('proPage'); if(!pg) return;
   renderProPage(reason||'info');
+  try{ fcProCoinsRender(); if(FCAds.available() && !isPro()) FCAds.status().then(()=>{ fcProCoinsRender(); if(!pg.classList.contains('hidden')) renderProPage(reason||'info'); }); }catch(_){ }
   // l'ingresso a cascata riparte a ogni apertura
   pg.classList.remove('pro-in'); void pg.offsetWidth; pg.classList.add('pro-in');
   pg.classList.remove('hidden');
@@ -10253,7 +10301,20 @@ function renderProPage(reason){
   if(price) price.style.display='';
   if(why) why.textContent = proWhyText(reason);
 
-  if(owner && app){
+  const fcs=(typeof FCAds!=='undefined' && FCAds.available() && FCAds.st && !FCAds.st.is_pro) ? FCAds.st : null;
+  const fcl=fcs ? (Number(fcs.level)||0) : 0;
+  if(owner && app && fcl===3 && fcs.can_unlock){
+    /* 22/11/2026 — 21.000 FC coins: Pro gratis */
+    if(cta) cta.innerHTML='<button class="pro-btn" onclick="fcUnlockPro()"><span>\u2b50 Attiva Pro gratis</span></button>'
+      +'<div class="pro-status" id="proStatus"></div>';
+    if(foot) foot.innerHTML=terms+restore;
+  }else if(owner && app && (fcl===1 || fcl===2) && fcs.product){
+    /* 22/11/2026 — checkpoint FC coins: lo stesso Pro, col prodotto scontato */
+    const dp=FCPay.prods[fcs.product], dTxt=(dp && dp.priceString) ? dp.priceString : '';
+    if(cta) cta.innerHTML='<button class="pro-btn" onclick="proBuy(this,\''+fcs.product+'\')"><span>\u2b50 Passa a Pro con lo sconto'+(dTxt?' \u00b7 '+esc(dTxt):'')+'</span></button>'
+      +'<div class="pro-status" id="proStatus">'+(FCPay.prod||!FCPay._loading?'':'Carico il prezzo\u2026')+'</div>';
+    if(foot) foot.innerHTML=terms+restore;
+  }else if(owner && app){
     /* L'admin e' l'unico che puo' pagare: a lui il pulsante (acquisto in-app). */
     if(cta) cta.innerHTML='<button class="pro-btn" onclick="proBuy(this)"><span>\u2b50 Passa a Pro'+(priceTxt?' \u00b7 '+esc(priceTxt):'')+'</span></button>'
       +'<div class="pro-status" id="proStatus">'+(FCPay.prod||!FCPay._loading?'':'Carico il prezzo\u2026')+'</div>';
@@ -10570,8 +10631,10 @@ function proTellAdmin(){
    ========================================================================== */
 const RC_PUBLIC_KEYS={ ios:'appl_gyYokkhHRGkVfwTebtsPJRgroUX', android:'goog_BtODhMxPDHFtzrDoJpRucXRJuOr' };
 const PRO_PRODUCT_ID='it.fantacalcettoitalia.app.pro_stagione';
+/* 22/11/2026 — prodotti scontati delle FC coins (10 € e 20 € di sconto) */
+const PRO_PRODUCT_IDS=[PRO_PRODUCT_ID, PRO_PRODUCT_ID+'_1999', PRO_PRODUCT_ID+'_0999'];
 const FCPay={
-  _ready:false, _uid:null, prod:null, _loading:null, _tried:false,
+  _ready:false, _uid:null, prod:null, prods:{}, _loading:null, _tried:false,
   plugin(){ try{ return (IS_NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Purchases) || null; }catch(_){ return null; } },
   available(){ return !!this.plugin(); },
   storeName(){ return NATIVE_OS==='ios' ? 'App Store' : 'Google Play'; },
@@ -10594,9 +10657,10 @@ const FCPay={
     this._loading=(async()=>{
       try{
         const P=await this.ensure();
-        const r=await P.getProducts({ productIdentifiers:[PRO_PRODUCT_ID], type:'NON_SUBSCRIPTION' });
+        const r=await P.getProducts({ productIdentifiers:PRO_PRODUCT_IDS, type:'NON_SUBSCRIPTION' });
         const list=(r && (r.products||r)) || [];
-        this.prod=(Array.isArray(list)?list:[]).find(p=>p && p.identifier===PRO_PRODUCT_ID) || null;
+        (Array.isArray(list)?list:[]).forEach(p=>{ if(p && p.identifier) this.prods[p.identifier]=p; });
+        this.prod=this.prods[PRO_PRODUCT_ID] || null;
       }catch(e){ try{ console.warn('FCPay product', e && e.message); }catch(_){ } this.prod=null; }
       this._loading=null;
       return this.prod;
@@ -10605,9 +10669,10 @@ const FCPay={
   },
   priceString(){ return (this.prod && this.prod.priceString) || ''; },
   /* 'ok' | 'cancel' ; errore = eccezione */
-  async buy(){
+  async buy(pid){
     const P=await this.ensure();
-    const prod=await this.loadProduct();
+    let prod=await this.loadProduct();
+    if(pid && pid!==PRO_PRODUCT_ID) prod=this.prods[pid] || null;   // prodotto scontato (FC coins)
     if(!prod) throw new Error('product_unavailable');
     try{
       await P.purchaseStoreProduct({ product:prod });
@@ -10635,15 +10700,371 @@ const FCPay={
     return 'Acquisto non completato. Riprova tra poco.';
   }
 };
+/* ==========================================================================
+   22/11/2026 — FC COINS E PUBBLICITÀ (AdMob, build nativa con @capacitor-community/admob)
+   - Video facoltativi (Rewarded): le monete le accredita il SERVER solo quando Google
+     conferma il video (Edge Function admob-ssv). Qui si chiede il biglietto
+     (fc_coins_ad_start) e si rilegge il saldo (fc_coins_status). SQL 47, 48, 50.
+   - Annunci a schermo intero (Interstitial) nelle leghe gratis: regole dal database
+     (ads_inter_config, SQL 50), conteggio sul telefono. Mai a Pro e fondatrici, mai
+     durante formazione, voti, presenze o partita dal vivo: si chiamano solo da
+     statistiche giocatore, scelta stagione, albo d'oro e chiusura del pagellone.
+   - Senza il plugin AdMob (build vecchie, sito, PWA) non compare niente.
+   ========================================================================== */
+const FC_AD_UNITS={
+  ios:    { reward:'ca-app-pub-3235381583727776/6173064556', inter:'ca-app-pub-3235381583727776/3003919233' },
+  android:{ reward:'ca-app-pub-3235381583727776/9569384089', inter:'ca-app-pub-3235381583727776/3652279784' }
+};
+/* chi si e' iscritto PRIMA di questa data vede l'avviso «Novità»; chi dopo, l'introduzione breve */
+const FC_ADS_NEWS_FROM='2026-11-23T00:00:00+01:00';
+/* PROVE: true = annunci DI PROVA di Google (nessuna moneta accreditata). PRIMA DELL'USCITA NEGLI STORE: false */
+const FC_ADS_TEST=false;   // build 8 (22/11): annunci veri su entrambi. Per le prove col cavo rimettere (NATIVE_OS!=='android')
+function fcNum(n){ return Number(n||0).toLocaleString('it-IT'); }
+const FCAds={
+  st:null, cfg:null, _init:null, _busy:false, _iReady:false, _iLoading:false, _iH:false,
+  plugin(){ try{ return (IS_NATIVE && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) || null; }catch(_){ return null; } },
+  available(){ return !!this.plugin(); },
+  unit(k){ return FC_AD_UNITS[NATIVE_OS==='ios'?'ios':'android'][k]; },
+  /* avvio + consenso GDPR (messaggio fatto in AdMob; su iPhone con la spiegazione ATT) */
+  init(){
+    if(this._init) return this._init;
+    const P=this.plugin(); if(!P) return Promise.resolve(false);
+    this._init=(async()=>{
+      try{ await P.initialize({}); }catch(_){ }
+      let ci=null;
+      try{
+        ci=await P.requestConsentInfo();
+        if(ci && ci.isConsentFormAvailable && ci.status==='REQUIRED') ci=await P.showConsentForm();
+      }catch(_){ }
+      if(NATIVE_OS==='ios'){   // fuori dall'UE il messaggio di Google non c'e': la richiesta la fa l'app
+        try{ const t=await P.trackingAuthorizationStatus(); if(t && t.status==='notDetermined') await P.requestTrackingAuthorization(); }catch(_){ }
+      }
+      const ok=!(ci && ci.canRequestAds===false);
+      if(!ok) this._init=null;   // si riprova la prossima volta
+      return ok;
+    })();
+    return this._init;
+  },
+  async status(){
+    try{ const {data,error}=await sb.rpc('fc_coins_status'); this.st=(!error && data && data.ok) ? data : null; }catch(_){ this.st=null; }
+    return this.st;
+  },
+  async loadCfg(){
+    try{ const {data,error}=await sb.rpc('ads_inter_config'); this.cfg=(!error && data) ? data : null; }catch(_){ this.cfg=null; }
+    return this.cfg;
+  },
+  errText(code){
+    const s=this.st||{};
+    switch(code){
+      case 'limit_hour':  return 'Hai guardato '+(s.hourly_limit||5)+' video nell’ultima ora. Riprova più tardi.';
+      case 'limit_day':   return 'Per oggi hai finito i video. Domani si riparte.';
+      case 'already_pro': return 'La lega è già Pro.';
+      case 'too_many':    return 'Un attimo: riprova tra qualche minuto.';
+      case 'no_video':    return 'Nessun video disponibile al momento. Riprova tra poco.';
+      default:            return 'Qualcosa non ha funzionato. Riprova.';
+    }
+  },
+  /* un video: biglietto dal server -> video col biglietto -> Google avvisa il server -> monete */
+  async watch(btn){
+    if(this._busy) return;
+    const P=this.plugin(); if(!P || !user) return;
+    this._busy=true; if(btn) btn.disabled=true;
+    const before=Number((this.st && this.st.balance)||0);
+    try{
+      await this.init();
+      const {data,error}=await sb.rpc('fc_coins_ad_start');
+      if(error || !data){ toast(this.errText('')); return; }
+      if(!data.ok){ toast(this.errText(data.error)); await this.status(); fcCoinsRefreshUI(); return; }
+      try{
+        await P.prepareRewardVideoAd({ adId:this.unit('reward'), isTesting:FC_ADS_TEST, ssv:{ userId:String(user.id), customData:String(data.token) } });
+      }catch(_){ toast(this.errText('no_video')); return; }
+      const res=await this._showReward(P);
+      if(res==='ok'){ toast('Video completato. Le monete arrivano tra pochi secondi.'); this._afterReward(before); }
+      else if(res==='skip') toast('Video interrotto: nessuna moneta questa volta.');
+      else toast(this.errText('no_video'));
+    }catch(_){ toast(this.errText('')); }
+    finally{ this._busy=false; if(btn) btn.disabled=false; }
+  },
+  _showReward(P){
+    return new Promise(resolve=>{
+      let got=false, end=false; const hs=[];
+      const done=v=>{ if(end) return; end=true; hs.forEach(h=>{ try{ h.remove(); }catch(_){ } }); resolve(v); };
+      const add=(ev,fn)=>{ try{ const r=P.addListener(ev,fn); if(r && r.then) r.then(h=>{ if(end){ try{ h.remove(); }catch(_){ } } else hs.push(h); }); else if(r) hs.push(r); }catch(_){ } };
+      add('onRewardedVideoAdReward', ()=>{ got=true; });
+      add('onRewardedVideoAdDismissed', ()=>{ setTimeout(()=>done(got?'ok':'skip'),300); });
+      add('onRewardedVideoAdFailedToShow', ()=>done('fail'));
+      P.showRewardVideoAd().then(r=>{ if(r && r.amount!=null) got=true; }).catch(()=>{ setTimeout(()=>done(got?'ok':'skip'),600); });
+      setTimeout(()=>done(got?'ok':'skip'), 180000);   // rete di sicurezza
+    });
+  },
+  /* il server riceve la conferma da Google dopo qualche secondo: si rilegge finche' cambia */
+  async _afterReward(before){
+    for(const ms of [2500,3500,5000,9000]){
+      await _proSleep(ms);
+      await this.status();
+      const diff=this.st ? Number(this.st.balance)-before : 0;
+      if(diff>0){ fcCoinsRefreshUI(); fcCoinFly('+'+fcNum(diff)); toast('+'+fcNum(diff)+' FC coins per la lega'); return; }
+    }
+    fcCoinsRefreshUI();
+  },
+  /* ---- annunci a schermo intero ---- */
+  _ik(){ return 'fc_ai_'+((user&&user.id)||''); },
+  _iGet(){
+    let o={}; try{ o=JSON.parse(localStorage.getItem(this._ik())||'{}')||{}; }catch(_){ o={}; }
+    const d=new Date().toDateString(); if(o.d!==d){ o.d=d; o.n=0; }
+    o.c=Number(o.c)||0; o.t=Number(o.t)||0; return o;
+  },
+  _iSet(o){ try{ localStorage.setItem(this._ik(), JSON.stringify(o)); }catch(_){ } },
+  _iOn(){ const c=this.cfg; return !!(this.available() && c && c.show && profile && !isPro()); },
+  async _iPrepare(){
+    if(this._iReady || this._iLoading || !this._iOn()) return;
+    const P=this.plugin(); this._iLoading=true;
+    try{ if(await this.init()){ await P.prepareInterstitial({ adId:this.unit('inter'), isTesting:FC_ADS_TEST }); this._iReady=true; } }catch(_){ this._iReady=false; }
+    this._iLoading=false;
+  },
+  async inter(place){
+    if(!this._iOn() || this._busy) return;
+    const c=this.cfg, o=this._iGet(), now=Date.now();
+    o.c++;
+    const due=(o.c % Math.max(1,Number(c.every)||4))===0;
+    const gapOk=(now-o.t) >= (Number(c.gap_min)||4)*60000;
+    const dayOk=o.n < (Number(c.daily_max)||4);
+    if(!dayOk){ this._iSet(o); return; }
+    if(!due || !gapOk){ this._iSet(o); this._iPrepare(); return; }
+    if(!this._iReady){ o.c--; this._iSet(o); this._iPrepare(); return; }   // pronto alla prossima apertura
+    const P=this.plugin(); this._iReady=false;
+    if(!this._iH){
+      this._iH=true;
+      try{ P.addListener('interstitialAdDismissed', ()=>{ fcAdsNudge(); setTimeout(()=>this._iPrepare(),1500); }); }catch(_){ }
+    }
+    try{ await P.showInterstitial(); o.n++; o.t=Date.now(); }catch(_){ }
+    this._iSet(o);
+  }
+};
+/* dopo un annuncio: riga piccola, si chiude da sola */
+function fcAdsNudge(){
+  if(document.getElementById('fcAdNudge')) return;
+  const d=document.createElement('div'); d.id='fcAdNudge';
+  d.style.cssText='position:fixed;left:14px;right:14px;bottom:calc(var(--sab,0px) + 84px);z-index:9500;background:#102742;border:1px solid rgba(255,207,74,.35);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 16px 40px -14px rgba(0,0,0,.7);color:#eaf1fb;font-size:13.5px;line-height:1.4';
+  d.innerHTML='<span style="font-size:20px">⭐</span><span style="flex:1">Stanco della pubblicità? <b>Passa a Pro</b> e sparisce per tutta la lega!</span><button style="background:none;border:none;color:#8aa3c2;font-size:18px;padding:4px 6px" aria-label="Chiudi">✕</button>';
+  d.onclick=e=>{ d.remove(); if(!(e.target && e.target.tagName==='BUTTON')) openPro('ads'); };
+  document.body.appendChild(d);
+  setTimeout(()=>{ try{ d.remove(); }catch(_){ } }, 7000);
+}
+/* «+12» che vola verso la barra */
+function fcCoinFly(txt){
+  const bar=document.querySelector('#homeCoins .fcc-bar, #fcWaitCoins .fcc-bar, #proCoins .fcc-bar');
+  const f=document.createElement('div');
+  f.textContent=txt+' 🪙';
+  f.style.cssText='position:fixed;left:50%;top:45%;transform:translate(-50%,-50%) scale(1);z-index:9600;font-family:\'Bricolage Grotesque\',sans-serif;font-weight:800;font-size:34px;color:#ffcf4a;text-shadow:0 4px 18px rgba(0,0,0,.6);transition:all .9s cubic-bezier(.5,-.3,.6,1);pointer-events:none';
+  document.body.appendChild(f);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(bar){ const r=bar.getBoundingClientRect(); f.style.left=(r.left+r.width*.5)+'px'; f.style.top=(r.top+r.height*.5)+'px'; }
+    f.style.transform='translate(-50%,-50%) scale(.45)'; f.style.opacity='0';
+  }));
+  setTimeout(()=>{ try{ f.remove(); }catch(_){ } }, 1100);
+}
+/* barra + tasto video. mode: 'home' | 'wait' | 'pro' */
+function fcCoinsCardHTML(st, mode){
+  const cps=(st.checkpoints||[7000,14000,21000]).map(Number), max=cps[2]||21000, bal=Number(st.balance)||0;
+  const pct=Math.min(100, bal*100/max), lvl=Number(st.level)||0;
+  const owner=!!(profile && profile.is_admin) && !st.waiting;
+  const ticks=cps.map(v=>'<span style="position:absolute;left:'+(v*100/max)+'%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:2px;background:'+(bal>=v?'#ffcf4a':'rgba(150,185,240,.35)')+'"></span>').join('');
+  const lab=['−10 €','−20 €','Pro gratis'].map((t,i)=>'<span style="position:absolute;left:'+(cps[i]*100/max)+'%;transform:translateX('+(i===2?'-100%':'-50%')+');white-space:nowrap;color:'+(bal>=cps[i]?'#ffcf4a':'var(--muted,#8aa3c2)')+'">'+t+'</span>').join('');
+  let msg;
+  if(mode==='wait') msg='Guarda i video: appena la lega sblocca Pro entri anche tu.';
+  else if(owner) msg= lvl===3?'Pro gratis sbloccato! Attivalo per tutta la lega.' : lvl===2?'Avete sbloccato 20 € di sconto. A '+fcNum(cps[2])+' Pro è gratis.' : lvl===1?'Avete sbloccato 10 € di sconto. A '+fcNum(cps[1])+' lo sconto sale a 20 €.' : 'Ogni video dei membri avvicina lo sconto su Pro.';
+  else msg= lvl===3?'Pro gratis sbloccato: ora tocca all’admin attivarlo.' : lvl>=1?'Sconto su Pro sbloccato ('+(lvl===2?'20':'10')+' €): tocca all’admin.' : 'Guarda un video e aiuta la lega a sbloccare Pro.';
+  const can=st.can_watch!==false && !st.is_pro;
+  const vbtn='<button onclick="FCAds.watch(this)"'+(can?'':' disabled')+' style="flex:1;background:linear-gradient(135deg,#ffcf4a,#f5a623);color:#1a1300;font-weight:800;font-size:15px;border:none;padding:12px;border-radius:12px;cursor:pointer;'+(can?'':'opacity:.45')+'">▶️ +'+fcNum(st.value||10)+' 🪙</button>';
+  const pbtn=(owner && mode==='home') ? '<button onclick="openPro(\'coins\')" style="flex:1;background:none;border:1px solid rgba(255,207,74,.45);color:#ffcf4a;font-weight:800;font-size:14px;padding:12px;border-radius:12px;cursor:pointer">'+(lvl===3?'Attiva Pro ›':'Passa a Pro ›')+'</button>' : '';
+  return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">'
+      +'<b style="font-size:15px">🪙 FC coins della lega</b>'
+      +'<span onclick="fcCoinsInfo(\''+mode+'\')" style="color:#ffcf4a;font-weight:800;font-size:13px;cursor:pointer">'+fcNum(bal)+' / '+fcNum(max)+' ⓘ</span></div>'
+    +'<div class="fcc-bar" style="position:relative;height:10px;border-radius:6px;background:rgba(150,185,240,.14)">'
+      +'<div style="position:absolute;left:0;top:0;bottom:0;width:'+pct+'%;border-radius:6px;background:linear-gradient(90deg,#f5a623,#ffcf4a);transition:width .8s ease"></div>'+ticks+'</div>'
+    +'<div style="position:relative;height:16px;margin-top:6px;font-size:11px;font-weight:700">'+lab+'</div>'
+    +'<p style="color:var(--muted,#8aa3c2);font-size:13px;line-height:1.45;margin:10px 0 12px">'+msg+'</p>'
+    +'<div style="display:flex;gap:8px">'+vbtn+pbtn+'</div>'
+    +'<div style="font-size:11.5px;color:var(--muted,#8aa3c2);margin-top:7px;text-align:center">'+fcNum(st.my_today||0)+'/'+fcNum(st.daily_limit||15)+' video oggi'
+    +(owner?'':' · Oppure l’admin può passare a Pro direttamente.')+'</div>';
+}
+/* 22/11 — in home solo un banner: tocco -> pagina Pro (li' barra completa e tasto video) */
+function fcCoinsBannerHTML(st){
+  const cps=(st.checkpoints||[7000,14000,21000]).map(Number), max=cps[2]||21000, bal=Number(st.balance)||0;
+  const lvl=Number(st.level)||0, owner=!!(profile && profile.is_admin) && !st.waiting;
+  const pct=Math.min(100, bal*100/max);
+  const nxt=cps.find(v=>bal<v), miss=nxt?fcNum(nxt-bal):'';
+  let sub, go;
+  if(lvl>=3){ sub= owner?'<b>Pro gratis sbloccato!</b> Attivalo per la lega':'<b>Pro gratis sbloccato!</b> Tocca all’admin'; go= owner?'Attiva ›':'Vedi ›'; }
+  else if(lvl===2){ sub='<b>−20 €</b> sbloccati · mancano '+miss+' per Pro gratis'; go='+'+fcNum(st.value||10)+' 🪙'; }
+  else if(lvl===1){ sub='<b>−10 €</b> sbloccati · mancano '+miss+' per −20 €'; go='+'+fcNum(st.value||10)+' 🪙'; }
+  else { sub='Mancano '+miss+' per <b>10 € di sconto</b> su Pro'; go='+'+fcNum(st.value||10)+' 🪙'; }
+  return '<div class="fccb-row">'
+    +'<div class="fccb-ring fcc-bar" style="background:conic-gradient(#ffcf4a '+pct+'%, rgba(150,185,240,.16) 0)"><span>🪙</span></div>'
+    +'<div class="fccb-txt"><div class="fccb-t">FC coins della lega <em>'+fcNum(bal)+'</em></div>'
+    +'<div class="fccb-s">'+sub+'</div></div>'
+    +'<div class="fccb-go">'+go+'</div></div>';
+}
+function fcCoinsInfo(mode){
+  const t= mode==='wait'
+    ? 'La lega ha già 15 membri: per entrare serve Pro. Avvisa l’admin oppure guarda i video per aiutare la lega a sbloccarlo. Appena Pro è attivo entrerai nella lega.'
+    : 'Ogni video che guardi aggiunge FC coins alla lega. Con abbastanza monete l’admin ottiene lo sconto su Pro, fino a Pro gratis. Oppure l’admin può passare a Pro direttamente.';
+  const cps=((FCAds.st&&FCAds.st.checkpoints)||[7000,14000,21000]).map(fcNum);
+  const m=fcModal('<div style="font-size:34px;text-align:center;margin-bottom:6px">🪙</div>'
+    +'<div style="'+FC_MT+'">FC coins</div>'
+    +'<p style="'+FC_MP+';text-align:center">'+t+'</p>'
+    +'<p style="'+FC_MP+';text-align:center;font-size:13px">'+cps[0]+' = 10 € di sconto · '+cps[1]+' = 20 € di sconto · '+cps[2]+' = Pro gratis</p>'
+    +'<button style="'+FC_MB+'">Ho capito</button>');
+  m.querySelector('button').onclick=()=>m.remove();
+}
+function fcCoinsRefreshUI(){
+  const st=FCAds.st;
+  const h=document.getElementById('homeCoins');
+  if(h){
+    const show=!!(FCAds.available() && st && !st.is_pro && !st.waiting && profile && !isPro());
+    h.style.display=show?'':'none';
+    if(show){ h.classList.add('fccb'); h.innerHTML=fcCoinsBannerHTML(st); h.onclick=()=>openPro('coins'); }
+  }
+  const w=document.getElementById('fcWaitCoins');
+  if(w){ w.style.display=(st && !st.is_pro)?'':'none'; if(st && !st.is_pro) w.innerHTML=fcCoinsCardHTML(st,'wait'); }
+  fcProCoinsRender();
+}
+/* riquadro FC coins nella pagina Pro (lega non Pro, app con AdMob) */
+function fcProCoinsRender(){
+  const pg=document.getElementById('proPage'); if(!pg) return;
+  let box=document.getElementById('proCoins');
+  const st=FCAds.st, show=!!(FCAds.available() && st && !st.is_pro && !isPro());
+  if(!box){
+    if(!show) return;
+    const price=document.getElementById('proPrice'); if(!price || !price.parentNode) return;
+    box=document.createElement('div'); box.id='proCoins';
+    box.style.cssText='background:#102742;border:1px solid rgba(255,207,74,.28);border-radius:16px;padding:14px;margin:14px 0';
+    price.parentNode.insertBefore(box, price.nextSibling);
+  }
+  box.style.display=show?'':'none';
+  if(show) box.innerHTML=fcCoinsCardHTML(st,'pro')
+    +((Number(st.level)>=1 && profile && profile.is_admin)?'<div style="font-size:12px;color:var(--muted,#8aa3c2);margin-top:8px;text-align:center">Usando lo sconto le FC coins della lega ripartono da zero.</div>':'');
+}
+/* Pro gratis a 21.000 (solo il proprietario) */
+function fcUnlockPro(){
+  const m=fcModal('<div style="font-size:34px;text-align:center;margin-bottom:6px">⭐</div>'
+    +'<div style="'+FC_MT+'">Attivare Pro?</div>'
+    +'<p style="'+FC_MP+';text-align:center">Pro si attiva per questa stagione, per tutta la lega. Le FC coins della lega ripartono da zero.</p>'
+    +'<button id="fuGo" style="'+FC_MB+'">Attiva</button><button id="fuNo" style="'+FC_MB2+'">Annulla</button>');
+  m.querySelector('#fuNo').onclick=()=>m.remove();
+  m.querySelector('#fuGo').onclick=async(e)=>{
+    const b=e.currentTarget; b.disabled=true; b.textContent='Un attimo…';
+    let r=null; try{ const res=await sb.rpc('fc_coins_unlock_pro'); r=res.error?null:res.data; }catch(_){ r=null; }
+    m.remove();
+    if(!(r && r.ok)){
+      toast(r && r.error==='not_enough' ? 'Le FC coins non bastano ancora.' : 'Non è stato possibile attivare Pro. Riprova.');
+      await FCAds.status(); fcCoinsRefreshUI(); return;
+    }
+    await loadMyPlan(); renderPlanUI(); await FCAds.status(); fcCoinsRefreshUI();
+    const pg=document.getElementById('proPage'); if(pg && !pg.classList.contains('hidden')) renderProPage('info');
+    if(navigator.vibrate){ try{ navigator.vibrate([10,40,10]); }catch(_){ } }
+    toast('Pro attivo. Buona stagione!');
+    try{ maybeProChoice(); }catch(_){ }
+  };
+}
+/* Impostazioni › Privacy e annunci */
+async function fcAdsPrivacy(){
+  const P=FCAds.plugin(); if(!P) return;
+  const ios=NATIVE_OS==='ios';
+  let att=''; if(ios){ try{ const t=await P.trackingAuthorizationStatus(); att=(t&&t.status)||''; }catch(_){ } }
+  const m=fcModal('<div style="font-size:34px;text-align:center;margin-bottom:6px">📺</div>'
+    +'<div style="'+FC_MT+'">Privacy e annunci</div>'
+    +'<p style="'+FC_MP+';text-align:center">Scegli se gli annunci possono usare i tuoi dati per essere più adatti a te. Puoi cambiare idea quando vuoi.</p>'
+    +((ios && (att==='denied'||att==='restricted'))?'<p style="'+FC_MP+';text-align:center;font-size:13px">Il tracciamento è disattivato nelle impostazioni dell’iPhone.</p>':'')
+    +'<button id="apGo" style="'+FC_MB+'">Gestisci consenso</button>'
+    +(ios?'<button id="apSet" style="'+FC_MB2+'">Apri Impostazioni</button>':'')
+    +'<button id="apNo" style="'+FC_ML+'">Chiudi</button>');
+  m.querySelector('#apNo').onclick=()=>m.remove();
+  m.querySelector('#apGo').onclick=async()=>{
+    m.remove();
+    await FCAds.init();
+    try{ await P.showPrivacyOptionsForm(); }
+    catch(_){ try{ await P.showConsentForm(); }catch(__){ toast('Il consenso agli annunci non è richiesto nel tuo paese.'); } }
+  };
+  const s=m.querySelector('#apSet');
+  if(s) s.onclick=async()=>{
+    m.remove();
+    try{ const S=window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativeSettings; if(S){ await S.open({ optionAndroid:'application_details', optionIOS:'app' }); return; } }catch(_){ }
+    toast('Apri Impostazioni › Privacy › Tracciamento');
+  };
+}
+function fcAdsSyncRow(){ const r=document.getElementById('rowAds'); if(r) r.style.display=FCAds.available()?'':'none'; }
+/* all'avvio (dopo il caricamento della lega) */
+async function fcCoinsBoot(){
+  if(!FCAds.available() || !profile) return;
+  fcAdsSyncRow();
+  if(!isPro()){ await Promise.all([FCAds.status(), FCAds.loadCfg()]); fcCoinsRefreshUI(); }
+  fcCoinsIntro(0);
+}
+/* Novità (leghe gratis gia' esistenti), introduzione breve (leghe gratis nuove),
+   oppure «siete gia' Pro» (leghe Pro/fondatrici nuove). Una volta per account. */
+function fcCoinsIntro(n){
+  if(!profile || !user) return;
+  const key='fc_coins_intro_'+user.id;
+  const after=()=>{ if(!isPro()) FCAds.init().then(ok=>{ if(ok) FCAds._iPrepare(); }); };
+  try{ if(localStorage.getItem(key)){ after(); return; } }catch(_){ return; }
+  const busy=(typeof TUT!=='undefined' && TUT) || (typeof tutBusy==='function' && tutBusy()) || document.getElementById('fcGate')
+    || (typeof _bioPending!=='undefined' && _bioPending) || document.getElementById('lnOk') || document.querySelector('.fc-modal')
+    || (document.getElementById('pag') && document.getElementById('pag').classList.contains('open'));
+  if(busy){ if((n||0)<24) setTimeout(()=>fcCoinsIntro((n||0)+1),5000); return; }
+  const newUser=!!(profile.created_at && Date.parse(profile.created_at) > Date.parse(FC_ADS_NEWS_FROM));
+  const mark=()=>{ try{ localStorage.setItem(key,'1'); }catch(_){ } };
+  const cps=((FCAds.st&&FCAds.st.checkpoints)||[7000,14000,21000]).map(fcNum);
+  const P_='<p style="'+FC_MP+';text-align:center">';
+  let html;
+  if(isPro()){
+    if(!newUser){ mark(); return; }   // leghe Pro gia' esistenti: niente da dire
+    html='<div style="font-size:34px;text-align:center;margin-bottom:6px">⭐</div><div style="'+FC_MT+'">La vostra lega è Pro</div>'
+      +P_+'Giocatori illimitati, storico di tutte le stagioni, albo d’oro completo e nessuna pubblicità.</p>';
+  } else if(!newUser){
+    html='<div style="font-size:34px;text-align:center;margin-bottom:6px">🪙</div><div style="'+FC_MT+'">Pro gratis con le FC coins</div>'
+      +P_+'Da ora si può sbloccare Pro, o ottenere uno sconto, guardando brevi video. Ogni video aggiunge FC coins: a '+cps[0]+' avete 10 € di sconto, a '+cps[1]+' 20 €, a '+cps[2]+' Pro è gratis.</p>'
+      +P_+'Nelle leghe senza Pro compare ogni tanto un annuncio. Con Pro, niente pubblicità.</p>';
+  } else if(profile.is_admin){
+    html='<div style="font-size:34px;text-align:center;margin-bottom:6px">🪙</div><div style="'+FC_MT+'">FC coins</div>'
+      +P_+'Ogni video guardato dai membri aggiunge monete alla lega. A '+cps[0]+' monete 10 € di sconto su Pro, a '+cps[1]+' 20 €, a '+cps[2]+' Pro è gratis. Oppure passi a Pro quando vuoi.</p>'
+      +P_+'Oltre i 15 membri gli amici entrano in attesa: con Pro entrano tutti.</p>';
+  } else {
+    html='<div style="font-size:34px;text-align:center;margin-bottom:6px">🪙</div><div style="'+FC_MT+'">FC coins</div>'
+      +P_+'Tocca ▶️ +'+fcNum((FCAds.st&&FCAds.st.value)||10)+' per guardare un video: le monete vanno alla lega e aiutano a sbloccare Pro.</p>'
+      +P_+'Nelle leghe gratis compare ogni tanto un annuncio. Con Pro, niente pubblicità.</p>';
+  }
+  const m=fcModal(html+'<button style="'+FC_MB+'">Ho capito</button>');
+  m.querySelector('button').onclick=()=>{ mark(); m.remove(); after(); };
+}
+/* sala d'attesa: barra e video anche per chi aspetta */
+function fcWaitCoinsLoad(){
+  if(!FCAds.available()) return;
+  fcCoinsRefreshUI();
+  FCAds.init();
+  FCAds.status().then(fcCoinsRefreshUI);
+}
+/* iPhone: finestrella di sistema per la recensione (Apple 5.6.1), dopo 20 giorni */
+function fcReviewIos(){
+  const R=window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.InAppReview; if(!R) return;
+  let first=0, next=0;
+  try{ first=parseInt(localStorage.getItem('fc_first_use')||'0',10)||0; next=parseInt(localStorage.getItem('fc_review_next')||'0',10)||0; }catch(_){ return; }
+  const now=Date.now();
+  if(!first || now-first < 20*86400000 || now < next) return;
+  try{ localStorage.setItem('fc_review_next', String(now+120*86400000)); }catch(_){ return; }   // Apple ne mostra comunque al massimo 3 l'anno
+  setTimeout(()=>{ try{ R.requestReview(); }catch(_){ } }, 4000);
+}
+/* ===== fine FC COINS E PUBBLICITÀ ================================================= */
 let _proBuying=false;
 const _proSleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function proBuy(btn){
+async function proBuy(btn,pid){
   if(_proBuying) return;
   if(!(profile && profile.is_admin)){ toast('Può attivarlo solo l’amministratore della lega'); return; }
   _proBuying=true; if(btn) btn.disabled=true;
   const st=()=>document.getElementById('proStatus');
   try{
-    const r=await FCPay.buy();
+    const r=await FCPay.buy(pid);
     if(r==='cancel'){ if(st()) st().textContent=''; return; }
     if(st()) st().textContent='Pagamento ricevuto: attivo FantaCalcetto Pro…';
     await proAfterPurchase();
@@ -10662,6 +11083,7 @@ async function proAfterPurchase(){
     if(!changed) await _proSleep(2500);
   }
   renderPlanUI();
+  try{ if(FCAds.available()){ await FCAds.status(); fcCoinsRefreshUI(); } }catch(_){ }
   const pg=document.getElementById('proPage');
   if(pg && !pg.classList.contains('hidden')) renderProPage('info');
   if(changed){
@@ -11010,10 +11432,12 @@ function fcRenderWaiting(w){
     +'<p style="'+FC_MP+';margin:0">Entri da solo appena l’amministratore passa a Pro o si libera un posto, in ordine di arrivo. Non devi fare niente.</p></div>'
     +'<div style="'+card+'"><div style="font-weight:800;font-size:15.5px;margin-bottom:5px">Intanto</div>'
     +'<p style="'+FC_MP+';margin:0">Finché sei in attesa non giochi e non conti nei membri della lega. Quando entri trovi la tua squadra pronta.</p></div>'
+    +(FCAds.available()?'<div id="fcWaitCoins" style="'+card+'"></div>':'')
     +push
     +'<button style="'+FC_ML+';margin-top:26px" onclick="fcWaitLeave(this)">Esci dalla lista d’attesa</button>'
     +'<button style="'+FC_ML+'" onclick="fcWaitLogout()">Esci dall’account</button>'
     +'</div>';
+  try{ fcWaitCoinsLoad(); }catch(_){ }   // 22/11/2026
 }
 async function fcWaitCheck(){
   const o=document.getElementById('fcWait');
@@ -11086,7 +11510,8 @@ async function fcWaitAdminRemove(uid, btn){
 
 /* ---------- QUELLO CHE IL PIANO CAMBIA A SCHERMO ---------- */
 function renderPlanUI(){
-  try{ renderSeasonRecapButton(); }catch(_){ }   // l'Albo d'oro dipende dal piano: si riallinea quando il piano cambia
+  try{ renderSeasonRecapButton(); }catch(_){ }
+  try{ if(typeof FCAds!=='undefined' && FCAds.available()) fcCoinsRefreshUI(); }catch(_){ }   // 22/11/2026   // l'Albo d'oro dipende dal piano: si riallinea quando il piano cambia
   const r=document.getElementById('rowPro'), sub=document.getElementById('proRowSub');
   if(r&&sub){
     r.style.display = profile ? 'flex' : 'none';   // 7.3 — anche nelle app
@@ -11132,7 +11557,7 @@ function maybePlanFullNotice(){
     +'<div style="'+FC_MT+'">Siete in '+myPlan.members+'</div>'
     +'<p style="'+FC_MP+';text-align:center">\u00c8 il massimo senza Pro, ma puoi gi\u00e0 invitare altre persone: entrano in lista d\u2019attesa e passano dentro da sole quando la lega diventa Pro. Con Pro entrano subito.</p>'
     +'<button id="pfInv" style="'+FC_MB+'">Invita altri amici</button>'
-    +'<button id="pfPro" style="'+FC_MB2+'">Vedi Pro</button>'
+    +'<button id="pfPro" style="'+FC_MB2+'">'+(FCAds.available()?'Passa a Pro o sblocca con i video':'Vedi Pro')+'</button>'
     +'<button id="pfOk" style="'+FC_ML+'">Chiudi</button>');
   o.querySelector('#pfOk').onclick=()=>o.remove();
   o.querySelector('#pfPro').onclick=()=>{ o.remove(); openPro('muro'); };
@@ -11577,6 +12002,7 @@ function statHeadTagsHTML(role,forma){
 }
 function openPlayerStats(id){
   const p=players.find(x=>x.id===id); if(!p)return;
+  setTimeout(()=>{ try{ FCAds.inter('stats'); }catch(_){ } }, 700);   // 22/11/2026 — annuncio (leghe gratis, ogni tanto)
   const s=playerStats[id]||{presences:0,gol:0,assist:0,voto:6,forma:'Costante'};
   // il periodo parte dalla stagione che si sta sfogliando: aprire una scheda
   // non deve cambiare il punto di vista sotto i piedi
@@ -15716,7 +16142,9 @@ function fcReviewOpen(){ try{ localStorage.setItem('fc_review','done'); }catch(_
 function fcReviewSyncRow(){ const r=document.getElementById('rowReview'); if(r) r.style.display=IS_NATIVE?'':'none'; }
 function fcReviewMaybe(n){
   fcReviewSyncRow();
-  if(!IS_NATIVE || NATIVE_OS==='ios') return;
+  try{ fcAdsSyncRow(); }catch(_){ }
+  if(!IS_NATIVE) return;
+  if(NATIVE_OS==='ios'){ fcReviewIos(); return; }   // 22/11/2026 — plugin nativo (build con in-app-review)
   let first=0, st='', next=0;
   try{ first=parseInt(localStorage.getItem('fc_first_use')||'0',10)||0; st=localStorage.getItem('fc_review')||''; next=parseInt(localStorage.getItem('fc_review_next')||'0',10)||0; }catch(_){ return; }
   if(st==='done' || st==='never' || !first) return;
@@ -16068,6 +16496,7 @@ function closeRecap(){
   const p=document.getElementById('pag'); p.classList.remove('open');
   document.body.style.overflow=''; stopConfetti();
   recapMode='md';   // il prossimo apri-e-chiudi riparte dal pagellone di giornata
+  setTimeout(()=>{ try{ FCAds.inter('pagellone'); }catch(_){ } }, 500);   // 22/11/2026 — alla chiusura del pagellone
   setTimeout(()=>{ const c=document.getElementById('pagCard'); if(c&&!p.classList.contains('open')) c.innerHTML=''; }, 320);
 }
 async function loadRecapExtra(md){
@@ -17048,6 +17477,7 @@ function renderSeasonRecapButton(){
 }
 function openAlboSheet(){
   const list=alboList(), lk=alboLockedCount();
+  setTimeout(()=>{ try{ FCAds.inter('albo'); }catch(_){ } }, 700);   // 22/11/2026
   if(!list.length && !lk){ toast('Nessuna stagione archiviata'); return; }
   // una sola stagione apribile e niente altro da mostrare: si va dritti al recap
   if(list.length===1 && !lk && list[0].status!=='open'){ openSeasonRecap(list[0].id,false); return; }
@@ -17910,6 +18340,8 @@ async function fcOtaCheck(force,instant){
       return;
     }
     if(m.version===here) return;                         // sta gia' girando questa
+    // 22/11/2026: un OTA pubblicato PRIMA del gioco che sta girando e' piu' vecchio: non si torna indietro
+    if(window.FC_WEB_BUILT_AT && m.published && Date.parse(m.published) < Number(window.FC_WEB_BUILT_AT)) return;
     if(_otaBadList().indexOf(m.version)>=0) return;      // gia' fallita una volta: mai piu'
     if(!/^[a-f0-9]{64}$/i.test(String(m.checksum||''))) return;
     if(String(m.url||'').indexOf(FC_SITE+'/app-ota/')!==0) return;   // solo dal nostro sito
