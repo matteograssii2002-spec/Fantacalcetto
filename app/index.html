@@ -3,6 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<!-- 30/11/2026 — NATALE: tema dall'1 dicembre al 6 gennaio (ora italiana), deciso
+     prima del primo disegno cosi' anche la schermata di caricamento e' gia' natalizia.
+     Prove fuori periodo: localStorage fc_xmas_force = '1' (acceso) o '0' (spento).
+     La neve si spegne dal calendario (fc_snow_off = '1'). -->
+<script>
+(function(){try{
+  var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',month:'numeric',day:'numeric'}).formatToParts(new Date());
+  var m=0,g=0; p.forEach(function(x){ if(x.type==='month') m=+x.value; if(x.type==='day') g=+x.value; });
+  var on=(m===12)||(m===1&&g<=6), f=null;
+  try{ f=localStorage.getItem('fc_xmas_force'); }catch(_){ }
+  if(f==='1') on=true; if(f==='0') on=false;
+  window.FC_XMAS=on;
+  if(on){ var h=document.documentElement; h.classList.add('xmas');
+    var s=null; try{ s=localStorage.getItem('fc_snow_off'); }catch(_){ }
+    if(s!=='1') h.classList.add('snow'); }
+}catch(e){ window.FC_XMAS=false; }})();
+</script>
 <!-- PRIMO DISEGNO — deve stare in cima, prima di qualunque altra cosa.
      Il file dell'app è grosso quasi un mega: mentre arriva, il browser può
      disegnare quello che ha già letto prima di aver finito il foglio di stile
@@ -2881,6 +2898,120 @@
     #setMenu .prof .pinfo b{font-size:19px}
     .ph-av,.ph-av .pz-stage{width:100px} .ph-team b{font-size:20px}
   }
+
+  /* ==========================================================================
+     30/11/2026 — NATALE (html.xmas dall'1/12 al 6/1, html.snow = neve accesa)
+     Solo aggiunte: fuori periodo non cambia niente.
+     ========================================================================== */
+  html.snow body::before{content:"";position:fixed;inset:-40px 0 0 0;pointer-events:none;z-index:0;opacity:.55;
+    background-image:
+      radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent 51%),
+      radial-gradient(1.5px 1.5px at 90px 110px,#fff 50%,transparent 51%),
+      radial-gradient(2.5px 2.5px at 160px 60px,#fff 50%,transparent 51%),
+      radial-gradient(1.5px 1.5px at 230px 170px,#fff 50%,transparent 51%),
+      radial-gradient(2px 2px at 300px 20px,#fff 50%,transparent 51%),
+      radial-gradient(1px 1px at 60px 200px,#fff 50%,transparent 51%),
+      radial-gradient(1.5px 1.5px at 130px 250px,#fff 50%,transparent 51%),
+      radial-gradient(2px 2px at 260px 260px,#fff 50%,transparent 51%);
+    background-size:320px 280px;animation:xmSnow 16s linear infinite}
+  html.snow body::after{content:"";position:fixed;inset:-40px 0 0 0;pointer-events:none;z-index:0;opacity:.35;
+    background-image:
+      radial-gradient(3px 3px at 40px 80px,#fff 50%,transparent 51%),
+      radial-gradient(2.5px 2.5px at 190px 20px,#fff 50%,transparent 51%),
+      radial-gradient(3px 3px at 120px 180px,#fff 50%,transparent 51%);
+    background-size:240px 220px;animation:xmSnow2 11s linear infinite}
+  @keyframes xmSnow{from{background-position:0 0}to{background-position:40px 280px}}
+  @keyframes xmSnow2{from{background-position:0 0}to{background-position:-30px 220px}}
+  @media (prefers-reduced-motion:reduce){html.snow body::before,html.snow body::after{animation:none}}
+
+  /* lucine sotto la barra in alto */
+  html.xmas .topbar::after{content:"";position:absolute;left:0;right:0;bottom:-15px;height:18px;pointer-events:none;z-index:2;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='18' viewBox='0 0 140 18'%3E%3Cpath d='M0 2 Q17.5 12 35 2 Q52.5 12 70 2 Q87.5 12 105 2 Q122.5 12 140 2' stroke='%232a4470' stroke-width='1.3' fill='none'/%3E%3Crect x='15' y='6' width='5' height='9' rx='2.5' fill='%23e0364a'/%3E%3Crect x='50' y='6' width='5' height='9' rx='2.5' fill='%23ffc23d'/%3E%3Crect x='85' y='6' width='5' height='9' rx='2.5' fill='%232fd98a'/%3E%3Crect x='120' y='6' width='5' height='9' rx='2.5' fill='%237ec2ff'/%3E%3C/svg%3E") repeat-x 0 0/140px 18px;
+    filter:drop-shadow(0 0 4px rgba(255,210,120,.55));animation:xmTwinkle 2.6s ease-in-out infinite alternate}
+  @keyframes xmTwinkle{from{filter:drop-shadow(0 0 2px rgba(255,210,120,.35));opacity:.85}to{filter:drop-shadow(0 0 7px rgba(255,210,120,.8));opacity:1}}
+  /* cappellino sul logo in alto */
+  html.xmas .brand{position:relative}
+  html.xmas .brand::before{content:"";position:absolute;left:-7px;top:-13px;width:24px;height:20px;transform:rotate(-20deg);z-index:2;pointer-events:none;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'%3E%3Cpath d='M12 62 Q26 14 64 10 Q90 9 94 36 L86 42 Q82 26 70 27 Q56 30 84 62 Z' fill='%23e0364a'/%3E%3Crect x='4' y='56' width='88' height='18' rx='9' fill='%23f4f7fc'/%3E%3Ccircle cx='90' cy='40' r='9' fill='%23f4f7fc'/%3E%3C/svg%3E") no-repeat center/contain}
+  /* caricamento */
+  html.xmas #splash{background:radial-gradient(130% 80% at 50% 32%, rgba(224,54,74,.16), transparent 62%),radial-gradient(90% 50% at 50% 100%, rgba(47,217,138,.08), transparent 60%),var(--bg)}
+  html.xmas .sp-logowrap::before{content:"";position:absolute;right:-30px;top:-40px;width:84px;height:67px;transform:rotate(18deg);z-index:3;pointer-events:none;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'%3E%3Cpath d='M12 62 Q26 14 64 10 Q90 9 94 36 L86 42 Q82 26 70 27 Q56 30 84 62 Z' fill='%23e0364a'/%3E%3Cpath d='M40 30 Q52 18 66 16' stroke='%23ff6b7c' stroke-width='4' fill='none' stroke-linecap='round' opacity='.6'/%3E%3Crect x='4' y='56' width='88' height='18' rx='9' fill='%23f4f7fc'/%3E%3Ccircle cx='90' cy='40' r='9' fill='%23f4f7fc'/%3E%3C/svg%3E") no-repeat center/contain}
+  html.xmas .sp-tag{font-size:0}
+  html.xmas .sp-tag::after{content:"Buone Feste";font-size:13px;letter-spacing:.24em;color:#ffc23d;font-weight:700}
+  html.xmas .sp-bar i{background:repeating-linear-gradient(-45deg,#e0364a 0 8px,#f4f7fc 8px 16px)}
+  /* riquadro principale della Home */
+  html.xmas .hero{background:radial-gradient(130% 110% at 85% 0%, rgba(224,54,74,.26), transparent 55%),radial-gradient(90% 80% at 0% 100%, rgba(47,217,138,.12), transparent 60%),linear-gradient(160deg,#14305a,#0a1830);border-color:rgba(255,194,61,.22)}
+  html.xmas .hero::after{content:"";position:absolute;left:0;right:0;top:0;height:12px;pointer-events:none;opacity:.92;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'%3E%3Cpath d='M0 0 H120 V4 Q112 11 104 6 Q96 2 88 8 Q80 12 72 6 Q64 1 56 7 Q48 12 40 6 Q32 2 24 8 Q14 12 8 6 Q4 3 0 5 Z' fill='%23f4f7fc'/%3E%3C/svg%3E") repeat-x 0 0/120px 12px}
+  html.xmas .section-h h2::before{background:linear-gradient(180deg,#ff5466,#1d8a52)}
+  html.xmas .hero .cta{background:linear-gradient(135deg,#e0364a,#a3182d);box-shadow:0 12px 30px -8px rgba(224,54,74,.55)}
+  html.xmas .hero .ko{color:#ffd470;background:rgba(255,194,61,.12);border-color:rgba(255,194,61,.32)}
+  html.xmas .nav button.on .ic svg{filter:drop-shadow(0 0 10px rgba(224,54,74,.55))}
+  html.xmas .section-h h2::after{content:" ❄";font-size:.7em;color:#9fd0ff;opacity:.75}
+
+  /* Calendario dell'Avvento: riquadro in Home */
+  .xm-home{display:flex;align-items:center;gap:13px;cursor:pointer;background:linear-gradient(140deg,rgba(224,54,74,.24),rgba(16,36,67,.7) 62%);border-color:rgba(255,194,61,.38)}
+  .xm-home .xm-gift{width:50px;height:50px;flex:none;animation:xmWiggle 3.2s ease-in-out infinite}
+  .xm-home .xm-t{flex:1;min-width:0}
+  .xm-home .xm-t b{font-family:'Bricolage Grotesque';font-size:16px;display:block;color:#ffd470}
+  .xm-home .xm-t span{font-size:13px;color:#c4d3ea;line-height:1.35;display:block;margin-top:2px}
+  .xm-home .xm-go{flex:none;background:linear-gradient(135deg,#e0364a,#a3182d);color:#fff;font-weight:800;font-size:13.5px;border:none;padding:10px 14px;border-radius:12px}
+  .xm-home.done{background:linear-gradient(140deg,rgba(47,217,138,.14),rgba(16,36,67,.7) 62%);border-color:rgba(47,217,138,.3)}
+  .xm-home.done .xm-gift{animation:none}
+  @keyframes xmWiggle{0%,82%,100%{transform:rotate(0)}86%{transform:rotate(-9deg)}90%{transform:rotate(8deg)}94%{transform:rotate(-5deg)}}
+  /* pagina calendario */
+  .xm-cal{background:radial-gradient(120% 70% at 50% 0%,#14305a 0%,var(--bg) 60%)}
+  .xm-intro{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
+  .xm-intro p{flex:1;margin:0;font-size:14px;line-height:1.4;color:#c4d3ea}
+  .xm-count{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:66px;height:54px;padding:0 6px;border-radius:14px;background:var(--surface);border:1px solid var(--line-strong)}
+  .xm-count b{font-family:'JetBrains Mono',monospace;font-size:17px;color:var(--green)}
+  .xm-count small{font-size:11px;color:var(--muted)}
+  .xm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .xm-day{position:relative;height:70px;border-radius:14px;padding:7px 8px;display:flex;flex-direction:column;justify-content:space-between;background:#132744;border:1px solid rgba(150,185,240,.1);color:#8aa3c9;text-align:left;font:inherit;overflow:hidden;cursor:pointer}
+  .xm-day .n{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:15px}
+  .xm-day .tg{font-size:10.5px;font-weight:800;line-height:1.15}
+  .xm-day .ic{position:absolute;right:7px;top:8px;width:13px;height:13px}
+  .xm-day .th{position:absolute;right:5px;bottom:3px;height:46px;width:auto;max-width:44px;object-fit:contain}
+  .xm-day .th.lg{height:34px;width:34px;bottom:6px;right:6px}
+  .xm-day.lock{cursor:default}
+  .xm-day.soon{border-style:dashed;color:#6f88b0}
+  .xm-day.done{background:#123227;border-color:rgba(47,217,138,.35);color:#eef4fd}
+  .xm-day.half{background:#14304a;border-color:rgba(255,194,61,.45);color:#eef4fd}
+  .xm-day.half .tg{color:#ffd470}
+  .xm-day.miss{background:transparent;border:1.5px dashed rgba(224,54,74,.65);color:#ffb3bd}
+  .xm-day.today{background:linear-gradient(145deg,#e0364a,#9e1830);border:1.5px solid #ffc23d;color:#fff;box-shadow:0 0 0 4px rgba(255,194,61,.16),0 12px 26px -10px rgba(224,54,74,.9);animation:xmPulse 2.4s ease-in-out infinite}
+  .xm-day.today .tg{position:absolute;right:6px;top:7px;background:#ffc23d;color:#5a1020;border-radius:5px;padding:2px 5px;font-size:9.5px;letter-spacing:.06em}
+  .xm-day.today svg.gift{position:absolute;right:8px;bottom:6px;width:30px;height:30px}
+  .xm-day.big{border-color:#ffc23d}
+  .xm-day.big.lock{background:linear-gradient(145deg,#3a2c0c,#1d1a10);color:#ffc23d}
+  @keyframes xmPulse{0%,100%{box-shadow:0 0 0 4px rgba(255,194,61,.16),0 12px 26px -10px rgba(224,54,74,.9)}50%{box-shadow:0 0 0 7px rgba(255,194,61,.08),0 12px 26px -10px rgba(224,54,74,.9)}}
+  .xm-bonus{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .xm-bonus .xm-day{height:64px}
+  .xm-bonus .xm-day .n{font-family:'Bricolage Grotesque';font-size:16px;font-weight:800}
+  .xm-h{font-family:'Bricolage Grotesque';font-weight:800;font-size:15px;margin:18px 2px 8px;color:#eef4fd}
+  .xm-note{font-size:12.5px;color:var(--muted);line-height:1.45;margin:14px 2px 0}
+  .xm-snow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:14px}
+  .xm-snow button{background:none;border:1px solid var(--line-strong);color:var(--text);font-weight:700;font-size:13px;padding:7px 12px;border-radius:10px}
+  /* finestra della casella */
+  .xm-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px}
+  .xm-pick.one{grid-template-columns:1fr;max-width:200px;margin-left:auto;margin-right:auto}
+  .xm-opt{display:flex;flex-direction:column;align-items:center;gap:6px;background:#0d2140;border:1px solid rgba(150,185,240,.16);border-radius:16px;padding:12px 8px 10px;text-align:center}
+  .xm-opt .im{height:118px;display:flex;align-items:flex-end;justify-content:center}
+  .xm-opt .im img{max-height:118px;max-width:100%;width:auto;display:block}
+  .xm-opt .im img.lg{width:92px;height:92px;margin-bottom:12px}
+  .xm-opt b{font-size:13.5px;line-height:1.2}
+  .xm-opt small{font-size:11.5px;color:#8aa3c2;text-transform:uppercase;letter-spacing:.08em}
+  .xm-opt button{width:100%;margin-top:4px;border:none;border-radius:11px;padding:10px 6px;font-weight:800;font-size:13px;color:#fff;background:linear-gradient(135deg,#e0364a,#a3182d);display:flex;align-items:center;justify-content:center;gap:6px}
+  .xm-opt button:disabled{opacity:.6}
+  .xm-opt.own{border-color:rgba(47,217,138,.45);background:#0f2a2a}
+  .xm-opt.own button{background:rgba(47,217,138,.16);color:#2fd98a;border:1px solid rgba(47,217,138,.35)}
+  .xm-won{text-align:center}
+  .xm-won .im{height:190px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0 6px;animation:xmPop .6s cubic-bezier(.2,1.4,.4,1) both}
+  .xm-won .im img{max-height:190px;width:auto}
+  .xm-won .im img.lg{width:150px;height:150px}
+  @keyframes xmPop{from{opacity:0;transform:scale(.5) rotate(-8deg)}to{opacity:1;transform:none}}
+  .xm-sec{grid-column:1/-1;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffd470;margin:8px 2px 0}
 </style>
 </head>
 <body>
@@ -3435,6 +3566,7 @@
       <button class="cta" id="heroCta" onclick="go('formazione')">Schiera la formazione →</button>
       <div id="heroExtra"></div>
     </div>
+    <div class="hpcard xm-home" id="homeXmas" style="display:none"></div>
     <div class="hpcard" id="homeValuePoll" style="display:none"></div>
     <div class="hpcard" id="homePresence" style="display:none"></div>
     <div class="hpcard" id="homeCoins" style="display:none"></div>
@@ -4526,7 +4658,7 @@ function ensureAvatars(){
   }).catch(()=>{ _avBusy=false; });
 }
 function avatarImg(name,px){
-  const a=avatars.find(x=>x.name===name);
+  const a=avatars.find(x=>x.name===name)||xmasRef(name);
   if(!a){ if(name) ensureAvatars(); return avatarPh(px); }
   return `<img src="${a.url}"${a.remote?` data-remote="${a.remote}"`:''} alt="" style="width:${px}px;height:auto;border-radius:8px;display:block" draggable="false" onerror="fcImgRetry(this)">`;
 }
@@ -4548,7 +4680,7 @@ function ensureLogos(){
   }).catch(()=>{ _lgBusy=false; });
 }
 function logoImg(name,px){
-  const a=name&&logos.find(x=>x.name===name);
+  const a=name&&(logos.find(x=>x.name===name)||xmasRef(name));
   if(name&&!a) ensureLogos();
   if(a) return `<img class="tlogo" src="${a.url}" alt="" style="width:${px}px;height:${px}px" draggable="false">`;
   return `<span class="tlogo ph" style="width:${px}px;height:${px}px"></span>`;
@@ -6444,6 +6576,7 @@ async function afterLogin(){
     fcStep('attesa', ()=>fcWaitWelcome()); // 20/11/2026 — appena entrato dalla lista d'attesa: benvenuto
     fcStep('pro', ()=>fcProStartup()); // 7.3 — Pro: acquisti in attesa, scelta della stagione, pausa sopra i 15, scadenza
     try{ fcCoinsBoot(); }catch(_){ }   // 22/11/2026 — FC coins, annunci, consenso (solo app con AdMob)
+    try{ xmasBoot(); }catch(_){ }   // 30/11/2026 — Natale: calendario dell'Avvento (SQL 60)
     fcStep('link_recap', ()=>{
       const _qs=new URLSearchParams(location.search);
       /* 7.1 — dalla push della chat: si apre la chat e si toglie ?chat dall'indirizzo,
@@ -10996,6 +11129,217 @@ async function fcAdsPrivacy(){
 }
 function fcAdsSyncRow(){ const r=document.getElementById('rowAds'); if(r) r.style.display=FCAds.available()?'':'none'; }
 /* all'avvio (dopo il caricamento della lega) */
+/* ==========================================================================
+   30/11/2026 — NATALE: CALENDARIO DELL'AVVENTO (SQL 60)
+   - Ogni casella ha 1 o 2 regali (avatar o stemma). Un video = un regalo.
+     Le caselle passate si recuperano fino al 6 gennaio. Tutte le leghe, Pro comprese.
+   - Il regalo lo sblocca il SERVER quando Google conferma il video (stessa
+     Edge Function admob-ssv delle FC coins): qui si chiede il biglietto
+     (xmas_ad_start) e si rilegge lo stato (xmas_state).
+   - Immagini nel bucket pubblico «natale», nome file = id del regalo.
+     Un avatar/stemma «natale_…» si vede ovunque (classifica, campo, card)
+     anche agli altri: l'indirizzo si ricava dal nome.
+   - Senza AdMob (sito, build vecchie) il calendario non compare; i regali
+     gia' presi restano sceglibili in Impostazioni.
+   ========================================================================== */
+function xmasIs(name){ return !!name && String(name).indexOf('natale_')===0; }
+function xmasUrl(name){ try{ return sb.storage.from('natale').getPublicUrl(name).data.publicUrl; }catch(_){ return ''; } }
+function xmasRef(name){ return (xmasIs(name) && typeof sb!=='undefined' && sb) ? {name:name, url:xmasUrl(name)} : null; }
+const XMAS_GIFT='<svg viewBox="0 0 48 48" class="gift"><rect x="7" y="20" width="34" height="24" rx="3" fill="#e0364a"/><rect x="4" y="13" width="40" height="9" rx="2.5" fill="#ff5466"/><rect x="21" y="20" width="6" height="24" fill="#ffc23d"/><rect x="21" y="13" width="6" height="9" fill="#ffc23d"/><path d="M24 13 C16 3 9 9 15 13 M24 13 C32 3 39 9 33 13" stroke="#ffc23d" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg>';
+const XMAS_LOCK='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#5f7aa6" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
+const XMAS_OK='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#2fd98a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const XMAS_MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const XMAS={
+  st:null, _busy:false,
+  async load(){
+    try{ const {data,error}=await sb.rpc('xmas_state'); this.st=(!error && data && data.ok) ? data : null; }catch(_){ this.st=null; }
+    return this.st;
+  },
+  on(){ return !!(this.st && this.st.active && FCAds.available()); },
+  owned(id){ return !!(this.st && (this.st.owned||[]).indexOf(id)>=0); },
+  item(id){ return (this.st && this.st.items && this.st.items[id]) || {kind:(String(id).indexOf('natale_lg_')===0?'logo':'avatar'), title:'Regalo di Natale'}; },
+  mine(kind){ return ((this.st && this.st.owned)||[]).filter(id=>this.item(id).kind===kind); },
+  days(){ return (this.st && this.st.days) || []; },
+  dayOf(d){ return this.days().find(x=>x.day===d) || null; },
+  gifts(x){ return [x.a, x.b].filter(Boolean); },
+  dateLab(d){ const p=String(d).split('-'); return (+p[2])+' '+XMAS_MESI[(+p[1])-1]; },
+  errText(code){
+    const s=this.st||{};
+    switch(code){
+      case 'owned':      return 'Questo regalo ce l’hai già.';
+      case 'not_open':   return 'Questa casella non si è ancora aperta.';
+      case 'closed':     return 'Il calendario dell’Avvento è chiuso.';
+      case 'limit_hour': return 'Hai aperto '+(s.hourly_limit||12)+' regali nell’ultima ora. Riprova più tardi.';
+      case 'limit_day':  return 'Per oggi basta così: domani si continua.';
+      case 'too_many':   return 'Un attimo: riprova tra qualche minuto.';
+      case 'no_video':   return 'Nessun video disponibile al momento. Riprova tra poco.';
+      default:           return 'Qualcosa non ha funzionato. Riprova.';
+    }
+  },
+  /* biglietto -> video col biglietto -> Google avvisa il server -> regalo */
+  async watch(day,item,btn){
+    if(this._busy || FCAds._busy) return;
+    const P=FCAds.plugin(); if(!P || !user){ toast('Il calendario si apre dall’app FantaCalcetto.'); return; }
+    this._busy=true; FCAds._busy=true;
+    const lab=btn?btn.innerHTML:''; if(btn){ btn.disabled=true; btn.textContent='Un attimo…'; }
+    try{
+      await FCAds.init();
+      const {data,error}=await sb.rpc('xmas_ad_start',{p_day:day, p_item:item});
+      if(error || !data){ toast(this.errText('')); return; }
+      if(!data.ok){ toast(this.errText(data.error)); await this.load(); xmasRefresh(); return; }
+      try{
+        await P.prepareRewardVideoAd({ adId:FCAds.unit('reward'), isTesting:FC_ADS_TEST, ssv:{ userId:String(user.id), customData:String(data.token) } });
+      }catch(_){ toast(this.errText('no_video')); return; }
+      const res=await FCAds._showReward(P);
+      if(res==='ok'){ document.querySelectorAll('.fc-modal.xm-m').forEach(m=>m.remove()); this._after(item); }
+      else if(res==='skip') toast('Video interrotto: il regalo resta nella casella.');
+      else toast(this.errText('no_video'));
+    }catch(_){ toast(this.errText('')); }
+    finally{ this._busy=false; FCAds._busy=false; if(btn && document.body.contains(btn)){ btn.disabled=false; btn.innerHTML=lab; } }
+  },
+  /* la conferma di Google arriva dopo qualche secondo: si rilegge finche' il regalo e' nostro */
+  async _after(item){
+    const w=fcModal('<div class="xm-won"><div style="font-size:42px;margin:6px 0 4px">🎁</div><div style="'+FC_MT+'">Sto aprendo il regalo…</div><p style="'+FC_MP+';text-align:center">Un secondo, arriva subito.</p></div>');
+    w.classList.add('xm-m');
+    for(const ms of [2000,3000,4000,6000,9000]){
+      await _proSleep(ms);
+      await this.load();
+      if(this.owned(item)){ w.remove(); xmasRefresh(); xmasWon(item); return; }
+    }
+    w.remove(); xmasRefresh();
+    toast('Il regalo arriva tra poco: riapri il calendario fra qualche secondo.');
+  }
+};
+function xmasImg(id,cls){
+  const k=XMAS.item(id).kind;
+  return '<img src="'+xmasUrl(id)+'" alt="" draggable="false" class="'+(k==='logo'?'lg ':'')+(cls||'')+'">';
+}
+/* riquadro in Home */
+function xmasHomeRender(){
+  const h=document.getElementById('homeXmas'); if(!h) return;
+  if(!XMAS.on() || !profile){ h.style.display='none'; return; }
+  const st=XMAS.st, t=st.today, td=XMAS.dayOf(t);
+  const todayGifts=td ? XMAS.gifts(td) : [];
+  const todayFree=todayGifts.filter(id=>!XMAS.owned(id)).length;
+  const todayTaken=todayGifts.some(id=>XMAS.owned(id));
+  const miss=XMAS.days().filter(x=>x.open && x.day<t && XMAS.gifts(x).length && !XMAS.gifts(x).some(id=>XMAS.owned(id))).length;
+  let tl='Calendario dell’Avvento', sub, done=false;
+  if(td && todayGifts.length && !todayTaken) sub='Il regalo di oggi ti aspetta.';
+  else if(miss) sub=miss+(miss===1?' casella':' caselle')+' da recuperare.';
+  else if(todayTaken && todayFree) sub='Oggi c’è ancora un regalo.';
+  else { sub='Oggi fatto ✓ Torna domani.'; done=true; }
+  h.style.display='';
+  h.className='hpcard xm-home'+(done?' done':'');
+  h.innerHTML='<span class="xm-gift">'+XMAS_GIFT.replace('class="gift"','width="50" height="50"')+'</span><div class="xm-t"><b>'+tl+'</b><span>'+sub+'</span></div>'+(done?'':'<button class="xm-go">Apri</button>');
+  h.onclick=()=>xmasOpen();
+}
+/* pagina del calendario */
+function xmasOpen(){
+  if(!XMAS.st){ toast('Calendario non disponibile.'); return; }
+  let o=document.getElementById('xmasCal');
+  if(!o){
+    o=document.createElement('div'); o.className='ls-open xm-cal'; o.id='xmasCal';
+    o.innerHTML='<div class="ls-head"><button class="ls-back" onclick="xmasClose()">✕</button><div class="ls-ttl"><b>Calendario dell’Avvento</b><small>Un regalo al giorno</small></div></div><div class="ls-body" id="xmasBody"></div>';
+    document.body.appendChild(o);
+  }
+  xmasCalRender(); o.classList.add('open');
+}
+function xmasClose(){ const o=document.getElementById('xmasCal'); if(o) o.classList.remove('open'); xmasHomeRender(); }
+function xmasRefresh(){ xmasHomeRender(); const o=document.getElementById('xmasCal'); if(o && o.classList.contains('open')) xmasCalRender(); }
+function xmasCell(x,t,big){
+  const n=+String(x.day).split('-')[2], g=XMAS.gifts(x), own=g.filter(id=>XMAS.owned(id));
+  const lab=big?('<span class="n">'+(x.label||n)+'</span>'):'<span class="n">'+n+'</span>';
+  const sub=big?'<span class="tg">'+XMAS.dateLab(x.day)+'</span>':'';
+  let cls='xm-day', inner='';
+  if(!x.open){
+    cls+=' lock'+(x.label==='Gran finale'?' big':'');
+    inner=lab+(x.label==='Gran finale'?'<span class="tg" style="color:#ffd470">Gran<br>finale</span>':sub)+XMAS_LOCK;
+  }else if(!g.length){
+    cls+=' soon'; inner=lab+'<span class="tg">In arrivo</span>';
+  }else if(own.length===g.length){
+    cls+=' done'; inner=lab+sub+XMAS_OK+xmasImg(own[0],'th');
+  }else if(own.length){
+    cls+=' half'; inner=lab+'<span class="tg">+1</span>'+xmasImg(own[0],'th');
+  }else if(x.day===t){
+    cls+=' today'; inner=lab+'<span class="tg">OGGI</span>'+XMAS_GIFT;
+  }else{
+    cls+=' miss'; inner=lab+'<span class="tg">▶ Recupera</span>';
+  }
+  return '<button class="'+cls+'" onclick="xmasDay(\''+x.day+'\')">'+inner+'</button>';
+}
+function xmasCalRender(){
+  const b=document.getElementById('xmasBody'); if(!b || !XMAS.st) return;
+  const st=XMAS.st, t=st.today, D=XMAS.days();
+  const adv=D.filter(x=>x.day.slice(5,7)==='12' && +x.day.slice(8)<=24);
+  const bonus=D.filter(x=>!(x.day.slice(5,7)==='12' && +x.day.slice(8)<=24));
+  const got=(st.owned||[]).length;
+  let h='<div class="xm-intro"><p>Le caselle perse si recuperano fino al 6 gennaio.</p><span class="xm-count"><b>'+got+'</b><small>'+(got===1?'regalo':'regali')+'</small></span></div>';
+  h+='<div class="xm-grid">'+adv.map(x=>xmasCell(x,t,false)).join('')+'</div>';
+  if(bonus.length) h+='<div class="xm-h">Caselle extra</div><div class="xm-bonus">'+bonus.map(x=>xmasCell(x,t,true)).join('')+'</div>';
+  const snowOn=document.documentElement.classList.contains('snow');
+  h+='<div class="xm-snow"><span>❄️ Neve sullo sfondo</span><button onclick="xmasSnow()">'+(snowOn?'Spegni':'Accendi')+'</button></div><div style="height:16px"></div>';
+  b.innerHTML=h;
+}
+function xmasSnow(){
+  const on=!document.documentElement.classList.contains('snow');
+  document.documentElement.classList.toggle('snow',on);
+  try{ localStorage.setItem('fc_snow_off', on?'0':'1'); }catch(_){ }
+  xmasCalRender();
+}
+/* una casella: le 2 scelte */
+function xmasDay(day){
+  const x=XMAS.dayOf(day); if(!x) return;
+  if(!x.open){ toast('Si apre il '+XMAS.dateLab(day)+'.'); return; }
+  const g=XMAS.gifts(x);
+  if(!g.length){ toast('Questa casella arriva a breve: torna più tardi.'); return; }
+  const free=g.filter(id=>!XMAS.owned(id)).length;
+  const ttl=(x.label && x.label!=='Gran finale') ? x.label+' · '+XMAS.dateLab(day) : XMAS.dateLab(day);
+  const txt = (g.length===2 && free===2) ? 'Scegli il tuo regalo' : '';
+  const opts=g.map(id=>{
+    const it=XMAS.item(id), own=XMAS.owned(id);
+    const btn= own ? '<button data-use="'+id+'">✓ Usa</button>'
+                   : '<button data-get="'+id+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>Ottieni</button>';
+    return '<div class="xm-opt'+(own?' own':'')+'"><div class="im">'+xmasImg(id)+'</div><small>'+(it.kind==='logo'?'Logo':'Avatar')+'</small>'+btn+'</div>';
+  }).join('');
+  const m=fcModal('<div style="'+FC_MT+'">'+esc(ttl)+'</div>'+(txt?'<p style="'+FC_MP+';text-align:center">'+txt+'</p>':'<div style="height:6px"></div>')+'<div class="xm-pick'+(g.length===1?' one':'')+'">'+opts+'</div><button id="xmNo" style="'+FC_ML+'">Chiudi</button>');
+  m.classList.add('xm-m');
+  m.querySelector('#xmNo').onclick=()=>m.remove();
+  m.onclick=e=>{ if(e.target===m) m.remove(); };
+  m.querySelectorAll('[data-get]').forEach(b=>b.onclick=()=>XMAS.watch(day,b.getAttribute('data-get'),b));
+  m.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{ m.remove(); xmasUse(b.getAttribute('data-use')); });
+}
+/* regalo sbloccato */
+function xmasWon(id){
+  const it=XMAS.item(id), isAv=it.kind==='avatar';
+  const can=isAv ? (profile && profile.is_player!==false) : amManager();
+  const m=fcModal('<div class="xm-won"><div style="font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ffd470">Regalo sbloccato</div><div class="im">'+xmasImg(id)+'</div><div style="'+FC_MT+';margin-bottom:16px">'+(isAv?'Nuovo avatar':'Nuovo logo')+'</div>'
+    +(can?'<button id="xmUse" style="'+FC_MB.replace('#3f97ff,#1c6ff2','#e0364a,#a3182d')+'">Usalo adesso</button><button id="xmLater" style="'+FC_MB2+'">Più tardi</button>':'<button id="xmLater" style="'+FC_MB+'">Fantastico</button>')+'</div>');
+  m.classList.add('xm-m');
+  m.querySelector('#xmLater').onclick=()=>m.remove();
+  const u=m.querySelector('#xmUse'); if(u) u.onclick=()=>{ m.remove(); xmasUse(id); };
+}
+/* mette subito l'avatar o lo stemma (come «Salva» in Impostazioni) */
+async function xmasUse(id){
+  if(!profile || !user) return;
+  const isAv=XMAS.item(id).kind==='avatar';
+  if(isAv && profile.is_player===false){ toast('L’avatar serve a chi gioca in campo.'); return; }
+  if(!isAv && !amManager()){ toast('Il logo serve a chi ha una squadra.'); return; }
+  const upd=isAv?{avatar:id}:{logo:id};
+  const {error}=await sb.from('profiles').update(upd).eq('id',user.id);
+  if(error){ toast(/xmas_locked/.test(error.message||'')?'Questo regalo non è ancora tuo.':errText(error)); return; }
+  if(isAv && profile.player_name){
+    await sb.from('players').update({avatar:id}).eq('owner_id',user.id).eq('name',profile.player_name);
+  }
+  profile=await loadProfile(); await loadTeamLogos(); await loadPlayers(); await loadStandings();
+  applyProfile(); renderAll(); xmasRefresh();
+  toast(isAv?'Avatar cambiato':'Logo cambiato');
+}
+/* avvio: lo stato serve anche fuori periodo (i regali presi restano sceglibili) */
+async function xmasBoot(){
+  if(!profile || typeof sb==='undefined' || !sb) return;
+  await XMAS.load();
+  xmasHomeRender();
+}
 async function fcCoinsBoot(){
   if(!FCAds.available() || !profile) return;
   fcAdsSyncRow();
@@ -12775,13 +13119,13 @@ function fcCardLogoUrl(p){
   let name='';
   if(p.owner_id){ name=teamLogoBy[p.owner_id]||''; }
   else if(logos.length){ name=logos[Math.abs(hashStr(p.id||p.name))%logos.length].name; }
-  const l=name&&logos.find(x=>x.name===name);
+  const l=name&&(logos.find(x=>x.name===name)||xmasRef(name));
   return l?l.url:'';
 }
 function playerCardSVG(p,s){
   const col=fcFormColor(s.forma);
   const u=p.id;
-  const av=avatars.find(x=>x.name===p.avatar);
+  const av=avatars.find(x=>x.name===p.avatar)||xmasRef(p.avatar);
   const logoU=fcCardLogoUrl(p);
   const nm=esc(p.name||'');
   const role=esc(p.role||'');
@@ -14765,7 +15109,8 @@ function openSettings(){
   document.getElementById('setPlayerInput').value=profile.player_name;
   document.getElementById('setPreview').innerHTML=isPlayer?avatarImg(profile.avatar,50):(profile.logo?logoImg(profile.logo,56):'<span class="prof-emo">👔</span>');
   { const tl=document.getElementById('setTeamLogo'); if(tl) tl.innerHTML=(isPlayer&&profile.logo)?logoImg(profile.logo,18):''; }
-  document.getElementById('setGrid').innerHTML=avatars.map(a=>`<div class="avopt ${a.name===setAvatarDraft?'on':''}" onclick="pickSet('${a.name}')"><img src="${a.url}"></div>`).join('');
+  document.getElementById('setGrid').innerHTML=avatars.map(a=>`<div class="avopt ${a.name===setAvatarDraft?'on':''}" data-n="${a.name}" onclick="pickSet('${a.name}')"><img src="${a.url}"></div>`).join('')
+    +(XMAS.mine('avatar').map(n=>`<div class="avopt ${n===setAvatarDraft?'on':''}" data-n="${n}" onclick="pickSet('${n}')"><img src="${xmasUrl(n)}"></div>`).join(''));
   renderSetLogo();
   renderAvCur(); collapseDisc('av'); collapseDisc('logo'); renderProfHero();
   if(canOp()){ loadInvite(); }
@@ -14776,7 +15121,8 @@ function renderSetLogo(){
   const grid=document.getElementById('setLogoGrid');
   if(!grid)return;
   if(!logos.length){ grid.innerHTML='<div class="av-empty">Nessun logo trovato. Carica i file nel bucket Storage "loghi" e ricarica la pagina.</div>'; renderLogoCur(); return; }
-  grid.innerHTML=logos.map(l=>`<div class="lgopt ${l.name===setLogoDraft?'on':''}" onclick="pickSetLogo('${l.name}')"><img src="${l.url}"></div>`).join('');
+  grid.innerHTML=logos.map(l=>`<div class="lgopt ${l.name===setLogoDraft?'on':''}" onclick="pickSetLogo('${l.name}')"><img src="${l.url}"></div>`).join('')
+    +(XMAS.mine('logo').map(n=>`<div class="lgopt ${n===setLogoDraft?'on':''}" onclick="pickSetLogo('${n}')"><img src="${xmasUrl(n)}"></div>`).join(''));
   renderLogoCur();
 }
 /* anteprime "scelta attuale" mostrate quando la tendina è chiusa */
@@ -14796,7 +15142,7 @@ function collapseDisc(which){
   if(body) body.style.display='none'; if(head) head.classList.remove('open');
 }
 function pickSetLogo(name){ setLogoDraft=name; renderSetLogo(); renderProfHero(); }
-function pickSet(name){ setAvatarDraft=name; renderAvCur(); document.getElementById('setGrid').querySelectorAll('.avopt').forEach((el,i)=>el.classList.toggle('on',avatars[i].name===name)); renderProfHero(); }
+function pickSet(name){ setAvatarDraft=name; renderAvCur(); document.getElementById('setGrid').querySelectorAll('.avopt').forEach(el=>el.classList.toggle('on',el.getAttribute('data-n')===name)); renderProfHero(); }
 /* anteprima in testa al Profilo: segue le scelte non ancora salvate */
 function renderProfHero(){
   if(!profile) return;
@@ -16700,7 +17046,7 @@ function av(name,px){ return avatarImg(name,px); }
    avatar fosse piu' largo del previsto `object-fit:contain` lo fa rientrare.
    ========================================================================== */
 function pzFig(name,h){
-  const a=avatars.find(x=>x.name===name);
+  const a=avatars.find(x=>x.name===name)||xmasRef(name);
   if(!a) return `<span class="pz-noav" style="height:${h}px;width:${Math.round(h*.62)}px;font-size:${Math.round(h*.3)}px">?</span>`;
   return `<img class="pz-img" src="${a.url}" alt="" draggable="false" style="height:${h}px;width:auto;max-width:${Math.round(h*.95)}px">`;
 }
@@ -17105,7 +17451,7 @@ async function avatarBlob(name){
     if(a && a.url.indexOf('/media/')===0){ const r=await fetch(a.url); if(r.ok){ const u=URL.createObjectURL(await r.blob()); _avBlob[name]=u; return u; } }
   }catch(_){ }
   try{
-    const {data,error}=await sb.storage.from('avatars').download(name);
+    const {data,error}=await sb.storage.from(xmasIs(name)?'natale':'avatars').download(name);
     if(error||!data) throw 0;
     const url=URL.createObjectURL(data); _avBlob[name]=url; return url;
   }catch(_){ _avBlob[name]='FAIL'; return null; }
@@ -17124,7 +17470,7 @@ async function logoBlob(name){
     if(l && l.url.indexOf('/media/')===0){ const r=await fetch(l.url); if(r.ok){ const u=URL.createObjectURL(await r.blob()); _avBlob[key]=u; return u; } }
   }catch(_){ }
   try{
-    const {data,error}=await sb.storage.from('loghi').download(name);
+    const {data,error}=await sb.storage.from(xmasIs(name)?'natale':'loghi').download(name);
     if(error||!data) throw 0;
     const url=URL.createObjectURL(data); _avBlob[key]=url; return url;
   }catch(_){ _avBlob[key]='FAIL'; return null; }
