@@ -6699,6 +6699,7 @@ async function afterLogin(){
     fcStep('novita', ()=>maybeShowNews()); // 7.1 — avviso «Novità» una volta per dispositivo (blocco NOVITÀ in fondo)
     fcStep('chat', ()=>refreshChatUnread()); // 7.1 — pallino del tasto chat (amministratori e super-admin)
     fcStep('loghi', ()=>maybeShowLogoIntro()); // novità loghi: chiede di scegliere il logo a chi non ce l'ha ancora
+    fcStep('allenatore', ()=>maybeAskCoachAvatar(0)); // 01/12/2026 — solo allenatore senza avatar da allenatore: lo sceglie
     fcStep('password', ()=>maybeAskPassword()); // chi c'era prima del login a password: gliela chiedo una volta sola
     fcStep('tetto', ()=>maybePlanFullNotice()); // lega arrivata al tetto: una volta sola, e solo all'admin
     fcStep('attesa', ()=>fcWaitWelcome()); // 20/11/2026 — appena entrato dalla lista d'attesa: benvenuto
@@ -11334,7 +11335,17 @@ const XMAS={
   mine(kind){ return ((this.st && this.st.owned)||[]).filter(id=>this.item(id).kind===kind); },
   days(){ return (this.st && this.st.days) || []; },
   dayOf(d){ return this.days().find(x=>x.day===d) || null; },
-  gifts(x){ return [x.a, x.b].filter(Boolean); },
+  all(x){ return [x.a, x.b].filter(Boolean); },
+  /* 01/12/2026 — ognuno vede solo i regali che puo' usare: allenatore a chi e' solo allenatore,
+     avatar a chi gioca in campo, logo a chi ha una squadra (stesse regole di xmasUse) */
+  canUse(id){
+    if(!profile) return true;
+    const k=this.item(id).kind;
+    if(k==='coach') return profile.is_player===false;
+    if(k==='avatar') return profile.is_player!==false;
+    return amManager();
+  },
+  gifts(x){ return this.all(x).filter(id=>this.canUse(id)); },
   dateLab(d){ const p=String(d).split('-'); return (+p[2])+' '+XMAS_MESI[(+p[1])-1]; },
   errText(code){
     const s=this.st||{};
@@ -11428,7 +11439,7 @@ function xmasCell(x,t,big){
     cls+=' lock'+(x.label==='Gran finale'?' big':'');
     inner=lab+(x.label==='Gran finale'?'<span class="tg" style="color:#ffd470">Gran<br>finale</span>':sub)+XMAS_LOCK;
   }else if(!g.length){
-    cls+=' soon'; inner=lab+'<span class="tg">In arrivo</span>';
+    cls+=' soon'; inner=lab+'<span class="tg">'+(XMAS.all(x).length?'—':'In arrivo')+'</span>';
   }else if(own.length===g.length){
     cls+=' done'; inner=lab+sub+XMAS_OK+xmasImg(own[0],'th');
   }else if(own.length){
@@ -11464,7 +11475,7 @@ function xmasDay(day){
   const x=XMAS.dayOf(day); if(!x) return;
   if(!x.open){ toast('Si apre il '+XMAS.dateLab(day)+'.'); return; }
   const g=XMAS.gifts(x);
-  if(!g.length){ toast('Questa casella arriva a breve: torna più tardi.'); return; }
+  if(!g.length){ toast(XMAS.all(x).length?'In questa casella non ci sono regali per il tuo profilo.':'Questa casella arriva a breve: torna più tardi.'); return; }
   const free=g.filter(id=>!XMAS.owned(id)).length;
   const ttl=(x.label && x.label!=='Gran finale') ? x.label+' · '+XMAS.dateLab(day) : XMAS.dateLab(day);
   const txt = (g.length===2 && free===2) ? 'Scegli il tuo regalo' : '';
@@ -16924,6 +16935,38 @@ function dismissLogoIntro(){
   document.getElementById('logoIntro').classList.add('hidden');
 }
 /* ===== fine novità loghi ========================================================== */
+
+/* 01/12/2026 — chi e' SOLO allenatore e non ha ancora l'avatar da allenatore lo sceglie
+   appena entra. «Più tardi» vale solo per questa sessione (come per i loghi): al prossimo
+   ingresso si richiede. Aspetta che non ci siano altre finestre, il logo o il tutorial. */
+let coachAskDraft=null;
+function maybeAskCoachAvatar(tries){
+  if(!profile || !user || profile.is_player!==false || profile.coach_avatar) return;
+  if(!coaches.length) return;
+  try{ if(sessionStorage.getItem('fc_coach_ask_snooze')) return; }catch(_){ }
+  const lgi=document.getElementById('logoIntro'), tut=document.getElementById('tut');
+  if(document.querySelector('.fc-modal') || (lgi && !lgi.classList.contains('hidden')) || (tut && tut.classList.contains('on'))){
+    if(tries<20) setTimeout(()=>maybeAskCoachAvatar(tries+1), 3000);
+    return;
+  }
+  if(!coachAskDraft || !coaches.some(c=>c.name===coachAskDraft)) coachAskDraft=coaches[0].name;
+  const grid=coaches.map(c=>'<div class="avopt'+(c.name===coachAskDraft?' on':'')+'" data-n="'+esc(c.name)+'"><img src="'+c.url+'" alt="" draggable="false"></div>').join('');
+  const m=fcModal('<div style="'+FC_MT+'">Scegli il tuo avatar</div><p style="'+FC_MP+';text-align:center">Il tuo avatar da allenatore, visibile a tutta la lega.</p><div class="avgrid" style="margin-bottom:16px">'+grid+'</div><button id="coachAskSave" style="'+FC_MB+'">Salva</button><button id="coachAskLater" style="'+FC_ML+'">Più tardi</button>');
+  m.querySelectorAll('.avopt').forEach(el=>el.onclick=()=>{
+    coachAskDraft=el.getAttribute('data-n');
+    m.querySelectorAll('.avopt').forEach(o=>o.classList.toggle('on', o===el));
+  });
+  m.querySelector('#coachAskLater').onclick=()=>{ try{ sessionStorage.setItem('fc_coach_ask_snooze','1'); }catch(_){ } m.remove(); };
+  m.querySelector('#coachAskSave').onclick=async()=>{
+    const b=m.querySelector('#coachAskSave'); b.disabled=true;
+    const {error}=await sb.from('profiles').update({coach_avatar:coachAskDraft}).eq('id',user.id);
+    b.disabled=false;
+    if(error){ toast(errText(error)); return; }
+    profile.coach_avatar=coachAskDraft;
+    m.remove(); applyProfile(); renderAll();
+    toast('Avatar impostato');
+  };
+}
 
 /* ============================================================
    PAGELLONE DI FINE GIORNATA — modulo autonomo
