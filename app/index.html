@@ -3119,6 +3119,7 @@
   /* finestra della casella */
   .xm-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px}
   .xm-pick.one{grid-template-columns:1fr;max-width:200px;margin-left:auto;margin-right:auto}
+  .xm-pick .xm-opt:last-child:nth-child(odd):not(:first-child){grid-column:1/-1;width:calc(50% - 5px);justify-self:center}   /* 01/12/2026: 3 regali, il terzo al centro */
   .xm-opt{display:flex;flex-direction:column;align-items:center;gap:6px;background:#0d2140;border:1px solid rgba(150,185,240,.16);border-radius:16px;padding:12px 8px 10px;text-align:center}
   .xm-opt .im{height:118px;display:flex;align-items:flex-end;justify-content:center}
   .xm-opt .im img{max-height:118px;max-width:100%;width:auto;display:block}
@@ -11335,7 +11336,7 @@ const XMAS={
   mine(kind){ return ((this.st && this.st.owned)||[]).filter(id=>this.item(id).kind===kind); },
   days(){ return (this.st && this.st.days) || []; },
   dayOf(d){ return this.days().find(x=>x.day===d) || null; },
-  all(x){ return [x.a, x.b].filter(Boolean); },
+  all(x){ return [x.a, x.b, x.c, x.d].filter(Boolean); },   // 01/12/2026: 4 posti (SQL 67)
   /* 01/12/2026 — ognuno vede solo i regali che puo' usare: allenatore a chi e' solo allenatore,
      avatar a chi gioca in campo, logo a chi ha una squadra (stesse regole di xmasUse) */
   canUse(id){
@@ -11345,7 +11346,18 @@ const XMAS={
     if(k==='avatar') return profile.is_player!==false;
     return amManager();
   },
-  gifts(x){ return this.all(x).filter(id=>this.canUse(id)); },
+  /* 01/12/2026 — 2 regali a testa, mai di più (A·B avatar, C·D logo o allenatore):
+     solo giocatore -> A e B · solo allenatore -> C e D ·
+     giocatore + allenatore -> A + il logo di C/D (se non c'e' un logo: A e B) */
+  gifts(x){
+    if(!profile) return this.all(x);
+    const P=profile.is_player!==false, M=amManager();
+    let L;
+    if(P && !M) L=[x.a, x.b];
+    else if(!P) L=[x.c, x.d];
+    else { const lg=[x.c, x.d].find(id=>id && this.item(id).kind==='logo'); L=[x.a, lg || x.b]; }
+    return L.filter(id=>id && this.canUse(id));
+  },
   dateLab(d){ const p=String(d).split('-'); return (+p[2])+' '+XMAS_MESI[(+p[1])-1]; },
   errText(code){
     const s=this.st||{};
@@ -11478,7 +11490,7 @@ function xmasDay(day){
   if(!g.length){ toast(XMAS.all(x).length?'In questa casella non ci sono regali per il tuo profilo.':'Questa casella arriva a breve: torna più tardi.'); return; }
   const free=g.filter(id=>!XMAS.owned(id)).length;
   const ttl=(x.label && x.label!=='Gran finale') ? x.label+' · '+XMAS.dateLab(day) : XMAS.dateLab(day);
-  const txt = (g.length===2 && free===2) ? 'Scegli il tuo regalo' : '';
+  const txt = (free>=2) ? 'Un video per ogni regalo' : '';
   const opts=g.map(id=>{
     const it=XMAS.item(id), own=XMAS.owned(id);
     const btn= own ? '<button data-use="'+id+'">✓ Usa</button>'
@@ -16951,7 +16963,7 @@ function maybeAskCoachAvatar(tries){
   }
   if(!coachAskDraft || !coaches.some(c=>c.name===coachAskDraft)) coachAskDraft=coaches[0].name;
   const grid=coaches.map(c=>'<div class="avopt'+(c.name===coachAskDraft?' on':'')+'" data-n="'+esc(c.name)+'"><img src="'+c.url+'" alt="" draggable="false"></div>').join('');
-  const m=fcModal('<div style="'+FC_MT+'">Scegli il tuo avatar</div><p style="'+FC_MP+';text-align:center">Il tuo avatar da allenatore, visibile a tutta la lega.</p><div class="avgrid" style="margin-bottom:16px">'+grid+'</div><button id="coachAskSave" style="'+FC_MB+'">Salva</button><button id="coachAskLater" style="'+FC_ML+'">Più tardi</button>');
+  const m=fcModal('<div style="'+FC_MT+'">Scegli il tuo avatar</div><p style="'+FC_MP+';text-align:center">Il tuo avatar da allenatore. Puoi cambiarlo quando vuoi in Impostazioni.</p><div class="avgrid" style="margin-bottom:16px">'+grid+'</div><button id="coachAskSave" style="'+FC_MB+'">Salva</button><button id="coachAskLater" style="'+FC_ML+'">Più tardi</button>');
   m.querySelectorAll('.avopt').forEach(el=>el.onclick=()=>{
     coachAskDraft=el.getAttribute('data-n');
     m.querySelectorAll('.avopt').forEach(o=>o.classList.toggle('on', o===el));
