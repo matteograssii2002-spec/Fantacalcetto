@@ -7933,8 +7933,12 @@ async function loadMyRole(){
                : {is_owner:false,is_vice:false,can_operate:false};
   }catch(_){ opRole={is_owner:false,is_vice:false,can_operate:false}; }
 }
+/* 02/12/2026 — vero solo dopo il primo caricamento: prima i giocatori sono 0
+   per forza e la Home non deve dire «invita» per un attimo a tutti. */
+var _fcPlayersReady=false;
 async function loadPlayers(){
   const {data}=await sb.from('players').select('*').is('deleted_at',null).order('id');
+  _fcPlayersReady=true;
   players=(data||[]).map(p=>({id:p.id,name:p.name,role:p.role,avatar:p.avatar,forma:p.forma??6,present:!!p.present,injured:!!p.injured,cost:(p.cost==null?PRICE:p.cost),valore:(p.valore==null?null:Number(p.valore)),owner_id:p.owner_id,isMe:p.owner_id===user.id}));
   ensureStats();
 }
@@ -9617,7 +9621,8 @@ const MD_ACTIONS={
   kick:   {cls:'save',    ic:'\ud83d\udd51', lab:'Modifica orario di questa giornata', fn:'openEditKickoffSheet()'},
   panel:  {cls:'save',    ic:'\ud83d\udcca', lab:'Apri pannello partita',   fn:'openLiveStats()'},
   close:  {cls:'save',    ic:'\ud83c\udfc1', lab:'Chiudi la giornata adesso', fn:'closeMatchday()'},
-  recap:  {cls:'set-btn', ic:'\ud83d\udcca', lab:'Vedi il pagellone',      fn:'openRecapCurrent()'}
+  recap:  {cls:'set-btn', ic:'\ud83d\udcca', lab:'Vedi il pagellone',      fn:'openRecapCurrent()'},
+  invite: {cls:'save',    ic:'\ud83d\udce4', lab:'Invita i tuoi amici',    fn:"go('settings');setNav('page-invita')"}
 };
 function mdActionHTML(k,mt){
   const a=MD_ACTIONS[k]; if(!a) return '';
@@ -9650,6 +9655,11 @@ function mdcPrimaryKey(){
    dell'admin può prendersi il pulsante principale; altrimenti resta un secondo
    pulsante sotto «Schiera la formazione». */
 const HERO_TODO={
+  /* 02/12/2026 — lega con meno di 5 giocatori: da soli non si gioca, quindi
+     per il proprietario LA cosa da fare e' invitare il gruppo del calcetto. */
+  invite:{ttl:'Invita il tuo <span class="hot">calcetto</span>',
+          cta:'\ud83d\udce4 Invita i tuoi amici \u2192',
+          note:''},
   open:  {ttl:'Nessuna giornata <span class="hot">in programma</span>',
           cta:'\ud83d\udcc5 Programma la prossima →',
           note:"Aprila adesso scegliendo data e ora, oppure imposta il giorno fisso in Regole della lega."},
@@ -9665,6 +9675,7 @@ const HERO_TODO={
 };
 function heroTodoKey(){
   if(!canOp() || seasonBreak()) return '';
+  if(profile && profile.is_admin && _fcPlayersReady && players.length<MIN_PRESENT) return 'invite';
   let k=mdcPrimaryKey();
   /* 6.8 — semi-automatica: a giornata chiusa da piu' di un giorno il compito
      dell'admin e' aprire la prossima, non rileggere il pagellone. Solo in
@@ -9688,7 +9699,9 @@ function heroAdminTodo(){
   const spec=HERO_TODO[k], act=MD_ACTIONS[k];
   return {
     key:k, ttl:spec.ttl, fn:act.fn,
-    note:(k==='open' && !schedDraft.auto_open)
+    note:(k==='invite')
+      ? 'Per giocare servono almeno '+MIN_PRESENT+' giocatori: '+(players.length===0?'ora non ce n\u2019\u00e8 nessuno':players.length===1?'ora ci sei solo tu':'ora siete in '+players.length)+'. Manda link e password nel gruppo del calcetto, entrano da soli.'
+      : (k==='open' && !schedDraft.auto_open)
       ? "Scegli giorno e ora della prossima partita: il resto lo fa l'app."
       : spec.note,
     cta:spec.cta.replace('{LAB}', currentMd?currentMd.label:'giornata'),
