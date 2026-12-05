@@ -673,6 +673,8 @@
   .evs{margin-top:3px;display:grid;grid-template-columns:repeat(var(--cols,4),auto);justify-items:center;
     gap:2px;width:max-content;max-width:none;background:rgba(0,0,0,.45);padding:2px 5px;border-radius:8px;line-height:1}
   .evs i{font-size:var(--esz,12px);font-style:normal;line-height:1}
+  /* 05/12/2026 — guanti rossi = miglior portiere: lo stesso 🧤 della porta inviolata, colorato di rosso */
+  .gk-red{display:inline-block;filter:grayscale(1) brightness(.7) sepia(1) saturate(10) hue-rotate(-35deg)}  /* grigio prima: rosso uguale su iPhone (guanti verdi) e Android (azzurri) */
   .evs:empty{display:none}
 
   .hint{text-align:center;color:var(--muted);font-size:12.5px;margin-top:16px;line-height:1.5}
@@ -3898,7 +3900,8 @@
       <button class="subback" onclick="setNav('setMenu')">‹ Impostazioni</button>
       <div class="section-h"><h2>Regolamento</h2></div>
       <!-- Sessione 71: stessa sostanza di prima (valori da scoreOf), presentata a blocchi.
-           Portiere: imbattibilita' +3, ogni gol subito -1 (solo g1). Capitano e MVP
+           Portiere: imbattibilita' +3, ogni gol subito -1 (solo g1); col portiere fisso -0,5
+           e miglior portiere +3 (05/12/2026, righe rgGsV/rgGkBest da renderRuleRows). Capitano e MVP
            raddoppiano SOLO il voto, non i bonus. -->
       <div class="rg">
         <div class="rg-hero">
@@ -3921,6 +3924,7 @@
           <div class="rg-t g"><span class="ic">🙌</span><span class="v">+3</span><span class="l">Rigore parato</span></div>
           <div class="rg-t g"><span class="ic">✅</span><span class="v">+2</span><span class="l">Squadra vince</span></div>
           <div class="rg-t g wide"><span class="ic">🧤</span><span class="v">+3</span><span class="l">Porta inviolata<small>solo portiere</small></span></div>
+          <div class="rg-t g wide" id="rgGkBest" style="display:none"><span class="ic"><span class="gk-red">🧤</span></span><span class="v">+3</span><span class="l">Miglior portiere<small>portiere fisso: dei due portieri, chi subisce meno gol (a pari gol nessuno)</small></span></div>
           <div class="rg-t g wide"><span class="ic">🏆</span><span class="v">+3</span><span class="l">MVP della giornata<small>il più votato della lega, uno solo per tutti</small></span></div>
         </div>
 
@@ -3928,7 +3932,7 @@
         <div class="rg-grid">
           <div class="rg-t r"><span class="ic">😵</span><span class="v">−3</span><span class="l">Autogol</span></div>
           <div class="rg-t r"><span class="ic">🚫</span><span class="v">−3</span><span class="l">Rigore sbagliato</span></div>
-          <div class="rg-t r"><span class="ic">🔴</span><span class="v">−1</span><span class="l">Gol subito<small>solo portiere</small></span></div>
+          <div class="rg-t r"><span class="ic">🔴</span><span class="v" id="rgGsV">−1</span><span class="l">Gol subito<small id="rgGsS">solo portiere</small></span></div>
           <div class="rg-t r"><span class="ic">🟨</span><span class="v">−0,5</span><span class="l">Cartellino giallo</span></div>
         </div>
         <p class="rg-note">La sconfitta non toglie punti: vale 0, come il pareggio.</p>
@@ -4555,7 +4559,7 @@ const BUDGET=100;
    restava comodo per i confronti, ma a schermo diceva «v27», che sembra il
    ventisettesimo tentativo invece di una versione.
    ⬅️ cambiala a ogni deploy: in fondo alle Impostazioni si vede quale codice è online */
-const APP_VERSION='7.3';
+const APP_VERSION='7.4';
 function refreshVersionLine(){
   const _av=document.getElementById('appVersion');
   // nell'app si vede anche il codice del pacchetto: dice se un aggiornamento OTA e' arrivato
@@ -4694,6 +4698,32 @@ function modBonusOf(mod, md){
   return (md && md<FC_MOD3_FROM) ? Math.sign(b)*5 : b;
 }
 function moduleBonus(){ return modBonusOf(formModule, (typeof currentMd!=='undefined' && currentMd)?currentMd.id:0); }
+/* 05/12/2026 — PORTIERE FISSO, NON retroattivo: SOLO nelle leghe con «portiere fisso» (gkFixed)
+   e SOLO nelle giornate con id >= FC_GKFIX_FROM, tranne FC_GKFIX_SKIP. In rotazione resta tutto come prima.
+   Il portiere fisso sta sempre in porta e non puo' andare a segnare: col −1 a gol subito una
+   grande partita con qualche gol preso diventava comunque un brutto punteggio.
+   - ogni gol subito in porta (slot g1) vale −0,5 invece di −1; la porta inviolata +3 resta;
+   - MIGLIOR PORTIERE +3 (🧤 rosso): fra i DUE giocatori con ruolo POR della giornata (quelli
+     con una riga in match_stats; nella giornata in corso anche i presenti), chi ha subito
+     strettamente meno gol. Pari = nessuno. Con un POR solo, o tre, nessuno.
+     Si somma alla porta inviolata: 0 gol subiti contro 2 = +3 +3.
+   Stessa regola in SQL: _md_points_calc (4 - SQL/69_portiere_fisso.sql). Se cambia, cambiarli insieme. */
+const FC_GKFIX_FROM=179;
+const FC_GKFIX_SKIP=[189];   // 189 (Fanta Civile) era gia' chiusa il 04/12/2026: resta con le regole vecchie
+const GK_BEST_BONUS=3;
+function gkFixRuleOn(md){ return !!gkFixed && Number(md)>=FC_GKFIX_FROM && FC_GKFIX_SKIP.indexOf(Number(md))<0; }
+function gkGoalMalus(gs,md){ return gkFixRuleOn(md) ? gs*0.5 : gs; }
+function gkBestOf(statsMap,md){
+  if(!gkFixRuleOn(md)) return 0;
+  const ids=new Set(Object.keys(statsMap||{}).map(Number));
+  if(typeof currentMd!=='undefined' && currentMd && Number(currentMd.id)===Number(md) && currentMd.status!=='closed')
+    mdPresent.forEach(id=>ids.add(Number(id)));
+  const por=[...ids].filter(id=>{ const p=(players||[]).find(x=>x.id===id); return !!(p && p.role==='POR'); });
+  if(por.length!==2) return 0;
+  const g=id=>Number(((statsMap||{})[id]||{}).gs)||0;
+  const a=g(por[0]), b=g(por[1]);
+  return a===b ? 0 : (a<b ? por[0] : por[1]);
+}
 /* 7.1 — REGOLE DEL PORTIERE
    - chi ha ruolo POR gioca solo in porta (fisso e rotazione);
    - portiere fisso: in porta solo un POR, ma se fra i presenti non ce n'e'
@@ -8923,6 +8953,9 @@ function renderRuleRows(){
     : 'Semi-automatica \u00b7 giorno e ora li scegli tu');
   set('presModeSub', presenceSelf?'Le segnano i giocatori':'Le segni tu');
   set('gkSub', gkFixed?'In porta solo chi ha ruolo Portiere, se presente':'In porta pu\u00f2 andare chiunque');
+  // 05/12/2026 — regolamento: col portiere fisso gol subito −0,5 e miglior portiere +3
+  set('rgGsV', gkFixed?'\u22120,5':'\u22121'); set('rgGsS', gkFixed?'solo portiere \u00b7 portiere fisso':'solo portiere');
+  { const e=document.getElementById('rgGkBest'); if(e) e.style.display=gkFixed?'':'none'; }
   set('creditSub', creditMode==='poll'
     ? (valuePollOpen?'Sondaggio aperto':'Calcolati dal sondaggio')
     : 'Li imposti tu a mano');
@@ -12734,12 +12767,17 @@ async function loadFantaAvg(id,fRows,perSeason,ftok){
     });
     if(items.length){
       const ids=items.map(i=>i.md);
-      const [sr,mv,gr]=await Promise.all([
+      const porIds=(isPor&&gkFixed)?players.filter(x=>x.role==='POR').map(x=>x.id):[];
+      const [sr,mv,gr,pr]=await Promise.all([
         sb.from('match_stats').select('*').eq('player_id',id).in('matchday_id',ids),
         Promise.all(ids.map(mvpOfMd)),
         // chi non e' POR: giornate in cui almeno una squadra l'ha messo in porta (slot g1)
-        isPor ? Promise.resolve({data:[]}) : sb.from('lineups').select('matchday_id').eq('player_id',id).eq('slot','g1').in('matchday_id',ids)
+        isPor ? Promise.resolve({data:[]}) : sb.from('lineups').select('matchday_id').eq('player_id',id).eq('slot','g1').in('matchday_id',ids),
+        // 05/12/2026: portiere fisso, i gol subiti dei POR delle stesse giornate (per il miglior portiere)
+        porIds.length ? sb.from('match_stats').select('matchday_id,player_id,gol_subiti').in('matchday_id',ids).in('player_id',porIds) : Promise.resolve({data:[]})
       ]);
+      if(pr.error) throw pr.error;
+      const porBy={}; (pr.data||[]).forEach(r=>{ (porBy[r.matchday_id]=porBy[r.matchday_id]||{})[r.player_id]={gs:r.gol_subiti||0}; });
       if(sr.error) throw sr.error;
       if(gr.error) throw gr.error;
       const inG1=new Set((gr.data||[]).map(r=>r.matchday_id));
@@ -12750,8 +12788,9 @@ async function loadFantaAvg(id,fRows,perSeason,ftok){
         let b=(st.gol||0)*3+(st.assist||0)*1.5-(st.autogol||0)*3-(st.rigore_sbagliato||0)*3+(st.rigore_parato||0)*3-(st.gialli||0)*0.5;
         if(st.esito==='V') b+=2;
         { const gs=st.gol_subiti||0;
-          if(isPor) b+=(gs===0?3:-gs);      // il POR sta sempre in porta (fisso e rotazione): porta inviolata +3 oppure -gol subiti
-          else if(gs>0) b-=gs;              // chi non e' POR ma ha preso gol era in porta (rotazione, o fisso senza POR): il malus l'ha preso davvero
+          if(isPor){ b+=(gs===0?3:-gkGoalMalus(gs,it.md));      // il POR sta sempre in porta (fisso e rotazione): porta inviolata +3 oppure -gol subiti (−0,5 col portiere fisso)
+            if(gkBestOf(porBy[it.md]||{},it.md)===id) b+=GK_BEST_BONUS; }   // miglior portiere (portiere fisso)
+          else if(gs>0) b-=gkGoalMalus(gs,it.md);              // chi non e' POR ma ha preso gol era in porta (rotazione, o fisso senza POR): il malus l'ha preso davvero
           else if(inG1.has(it.md)) b+=3; }  // zero gol subiti e messo in porta da almeno una squadra: porta inviolata +3
         if(mv[i]===id) b+=MVP_BONUS;
         const k=perSeason?String(it.sid):'all';
@@ -13518,7 +13557,7 @@ function isAbsentOwn(pid){
   return !!currentMd && currentMd.status!=='closed' && absentRuleOn(currentMd.id)
       && mdPresent.size>0 && !mdPresent.has(pid);
 }
-function scoreOf(pid,slot,isCaptain,avgMap,statsMap,mvp,seasonId){
+function scoreOf(pid,slot,isCaptain,avgMap,statsMap,mvp,seasonId,md){
   if(avgMap[pid] && avgMap[pid].absent)
     return {score:0,voto:0,gol:0,assist:0,og:0,rs:0,rp:0,gi:0,gs:0,isPor:slot==='g1',absent:true};
   const st=statsMap[pid]||{gol:0,assist:0,og:0,gs:0,rs:0,rp:0,gi:0,esito:''},isPor=slot==='g1';
@@ -13527,14 +13566,16 @@ function scoreOf(pid,slot,isCaptain,avgMap,statsMap,mvp,seasonId){
   const mult=(isCaptain?2:1);                          // il capitano raddoppia SOLO il voto
   let bonus=st.gol*3+st.assist*1.5-st.og*3-(st.rs||0)*3+(st.rp||0)*3-(st.gi||0)*0.5,gs=st.gs||0;
   if(st.esito==='V')bonus+=2;                          // 5.9: vittoria +2, sconfitta e pareggio 0 (assist 1,5)
-  if(isPor)bonus+=(gs===0?3:-gs);
+  const gkBest=isPor && gkBestOf(statsMap,md)===Number(pid);   // 05/12/2026: portiere fisso
+  if(isPor)bonus+=(gs===0?3:-gkGoalMalus(gs,md));                // −0,5 a gol col portiere fisso, −1 in rotazione
+  if(gkBest)bonus+=GK_BEST_BONUS;                                // miglior portiere +3 (🧤 rosso)
   if(isMvp) bonus+=MVP_BONUS;                          // +3 fuori dal moltiplicatore
   const s=voto*mult+bonus;
-  return {score:s,voto,gol:st.gol,assist:st.assist,og:st.og,rs:st.rs||0,rp:st.rp||0,gi:st.gi||0,gs,isPor};
+  return {score:s,voto,gol:st.gol,assist:st.assist,og:st.og,rs:st.rs||0,rp:st.rp||0,gi:st.gi||0,gs,isPor,gkBest};
 }
 function computeScore(pid,slotKey,mvp){
   const avg=isAbsentOwn(pid) ? Object.assign({},averages,{[pid]:{v:0,n:0,absent:true}}) : averages;
-  return scoreOf(pid,slotKey,captain===slotKey,avg,adminStats,mvp,currentMd?currentMd.season_id:null);
+  return scoreOf(pid,slotKey,captain===slotKey,avg,adminStats,mvp,currentMd?currentMd.season_id:null,currentMd?currentMd.id:0);
 }
 // Icone evento sul campo: ⚽ gol · 👟 assist · 🅰️ autogol · 🚫 rigore sbagliato · 🙌 rigore parato · 🧤 imbattuto / 🔴 gol subiti (solo portiere)
 function statIcons(r){
@@ -13546,6 +13587,7 @@ function statIcons(r){
   for(let i=0;i<(r.rs||0);i++)a.push('🚫');
   for(let i=0;i<(r.rp||0);i++)a.push('🙌');
   if(r.isPor){ if((r.gs||0)===0)a.push('🧤'); else for(let i=0;i<(r.gs||0);i++)a.push('🔴'); }
+  if(r.gkBest)a.push('<span class="gk-red">🧤</span>');   // 05/12/2026: miglior portiere (portiere fisso)
   return a.length?a.map(e=>`<i>${e}</i>`).join(''):'';
 }
 /* Colonne del riquadro eventi: sempre due righe esatte, mai tre.
@@ -13809,7 +13851,7 @@ function matchOpenable(){
 const LIVE_FIELDS={
   gol:   {key:'gol',    emoji:'⚽', label:'Gol',      sub:'+3 a chi segna',          cls:'gol'},
   assist:{key:'assist', emoji:'👟', label:'Assist',   sub:'+1,5 a chi serve l\'assist', cls:'ass'},
-  gs:    {key:'gs',     emoji:'🧤', label:'Portiere', sub:'−1 a ogni gol subìto', cls:'por'},
+  gs:    {key:'gs',     emoji:'🧤', label:'Portiere', get sub(){ return gkFixRuleOn(currentMd?currentMd.id:0)?'−0,5 a ogni gol subìto':'−1 a ogni gol subìto'; }, cls:'por'},
   og:    {key:'og',     emoji:'🅰️', label:'Autogol',        sub:'−3 a chi lo segna',     tone:'neg'},
   rs:    {key:'rs',     emoji:'🚫', label:'Rig. sbagliato', sub:'−3 a chi lo sbaglia',   tone:'neg'},
   rp:    {key:'rp',     emoji:'🙌', label:'Rig. parato',    sub:'+3 a chi lo para',      tone:'pos'},
@@ -15047,16 +15089,16 @@ async function openTeamLineup(managerId, teamName){
   const bySlot={}; lns.forEach(r=>bySlot[r.slot]=r);
   const getp=(s)=>{ const r=bySlot[s.key]; if(!r)return null;
     const p=players.find(x=>x.id===r.player_id);
-    const sc=scoreOf(r.player_id,s.key,r.is_captain,avg,stats,mvp,mdObj?mdObj.season_id:null);
+    const sc=scoreOf(r.player_id,s.key,r.is_captain,avg,stats,mvp,mdObj?mdObj.season_id:null,md);
     return {p,sc,cap:!!r.is_captain,mvp:r.player_id===mvp}; };
   const mb=modBonusOf(mod, md);
   let tot=mb;
-  lns.forEach(r=>{ tot+=scoreOf(r.player_id,r.slot,r.is_captain,avg,stats,mvp,mdObj?mdObj.season_id:null).score; });
+  lns.forEach(r=>{ tot+=scoreOf(r.player_id,r.slot,r.is_captain,avg,stats,mvp,mdObj?mdObj.season_id:null,md).score; });
   document.getElementById('tlpHint').innerHTML=`Modulo <b>${mod}</b> · Totale <b>${tot.toFixed(1)}</b> pt`;
   const order={a1:1,a2:2,a3:3,d1:4,d2:5,d3:6,g1:7};
   const rowsList=lns.slice().sort((x,y)=>(order[x.slot]||9)-(order[y.slot]||9)).map(r=>{
     const p=players.find(x=>x.id===r.player_id);
-    const sc=scoreOf(r.player_id,r.slot,r.is_captain,avg,stats,mvp);
+    const sc=scoreOf(r.player_id,r.slot,r.is_captain,avg,stats,mvp,null,md);
     const slotlab=r.slot==='g1'?'POR':(r.slot[0]==='a'?'ATT':'DIF');
     const badges=(r.player_id===mvp?' 🏆':'')+(r.is_captain?' ©️':'');
     return `<div class="opt"${sc.absent?' style="opacity:.55"':''}><div class="oav">${avatarImg(p?p.avatar:'',38)}</div>
@@ -17226,7 +17268,7 @@ async function loadRecapExtra(md){
       let tot=mb, best=null, worst=null, cap=null, realW=0, realL=0;
       const ord={a1:1,a2:2,a3:3,d1:4,d2:5,d3:6,g1:7};
       const rosa=myLns.map(r=>{
-        const sc=scoreOf(r.player_id,r.slot,r.is_captain,avg,stats,mvp), pi=pInfo(r.player_id), st=stats[r.player_id]||{};
+        const sc=scoreOf(r.player_id,r.slot,r.is_captain,avg,stats,mvp,null,md), pi=pInfo(r.player_id), st=stats[r.player_id]||{};
         if(st.esito==='V')realW++; else if(st.esito==='S')realL++;
         const it={name:pi.name,avatar:pi.avatar,slot:r.slot,score:sc.score,cap:!!r.is_captain,mvp:r.player_id===mvp,absent:!!sc.absent};
         tot+=sc.score;
@@ -17248,7 +17290,7 @@ async function loadRecapExtra(md){
 
     // ---------- REPARTI (merito puro: voto + eventi + esito, niente capitano/mvp/modulo) ----------
     const fielded={}; lns.forEach(r=>{ if(isAbs(r.player_id)) return; (fielded[r.player_id]=fielded[r.player_id]||{keeper:false}); if(r.slot==='g1')fielded[r.player_id].keeper=true; });
-    const merit=(pid,asKeeper)=>scoreOf(pid,asKeeper?'g1':'a1',false,avg,stats,0).score;
+    const merit=(pid,asKeeper)=>scoreOf(pid,asKeeper?'g1':'a1',false,avg,stats,0,null,md).score;
     let bAtt=null,bDif=null,bPor=null;
     Object.keys(fielded).forEach(k=>{
       const pid=Number(k), pi=pInfo(pid), role=(pi.role||'').toUpperCase();
@@ -17305,7 +17347,7 @@ async function loadRecapExtra(md){
     // ---------- CAPITANI: chi ha azzeccato / sbagliato la fascia ----------
     let cTop=null,cFlop=null;
     lns.filter(r=>r.is_captain && !isAbs(r.player_id)).forEach(r=>{
-      const sc=scoreOf(r.player_id,r.slot,true,avg,stats,mvp).score, pi=pInfo(r.player_id);
+      const sc=scoreOf(r.player_id,r.slot,true,avg,stats,mvp,null,md).score, pi=pInfo(r.player_id);
       const it={team_name:teamOf(r.manager_id),player_name:pi.name,avatar:pi.avatar,score:sc};
       if(!cTop||sc>cTop.score)cTop=it;
       if(!cFlop||sc<cFlop.score)cFlop=it;
