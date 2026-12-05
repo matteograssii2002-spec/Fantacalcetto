@@ -367,6 +367,13 @@
   .mrow.live .mr{align-self:flex-start;margin-top:1px}
   .mrow.live .flags{flex:0 0 100%;margin-top:2px}
   .card .sect{margin:16px 0 8px}
+  /* riquadro «Pubblicità» (Conti): video al giorno */
+  .mbars{display:flex;align-items:flex-end;gap:3px;height:70px;margin:16px 0 6px;border-bottom:1px solid var(--line)}
+  .mbars span{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0}
+  .mbars i{display:block;width:100%;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px}
+  .mbars i.zero{background:var(--line-strong)}
+  .mbars span.today i{background:var(--accent-soft)}
+  .mbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
   body:not([data-tab=leghe]) .maintbar{display:none}
 </style>
 </head>
@@ -485,6 +492,12 @@
         <div class="stat" id="sMarginCard"><b id="sMargin" style="font-size:17px">&ndash;</b><span>Margine</span></div>
       </div>
       <p class="note" id="sNote"></p>
+    </div>
+
+    <!-- 71: pubblicità — video con premio, FC coins, annunci a schermo intero, Pro -->
+    <div class="card" id="adsCard">
+      <h2>Pubblicit&agrave; <span class="rt" id="adsToday"></span></h2>
+      <div id="adsBody"><div class="skel">Carico&hellip;</div></div>
     </div>
 
     <div class="card">
@@ -775,6 +788,7 @@ async function loadAll(silent){
   _adp=(adp&&Array.isArray(adp.versioni))?adp:null;
   renderAdoption(ad,_adp);
   _can=can||null; renderCanali();
+  sb.rpc('sa_ads_stats').then(r=>{ if(my===_loadSeq) renderAds(r.error?null:r.data); }).catch(()=>{ if(my===_loadSeq) renderAds(null); });
   if(lg){ leagues=lg||[]; }
   else {
     const old=await sb.rpc('sa_leagues').then(r=>r.error?null:r.data).catch(()=>null);
@@ -1076,6 +1090,45 @@ function renderCanList(){
       +'<div class="ptags">'+tags+'</div></div></div>';
   }).join('');
   ls.innerHTML=h;
+}
+
+/* ---------- pubblicita' (71) ----------
+   Video con premio guardati nell'app (FC coins e calendario dell'Avvento), letti dal database.
+   Il guadagno e' una STIMA con il valore del video (+10 FC coins = 1 centesimo): quello vero,
+   e tutti gli annunci a schermo intero (che non lasciano traccia nel database), sono su AdMob. */
+function renderAds(d){
+  const box=document.getElementById('adsBody'); if(!box) return;
+  const tdy=document.getElementById('adsToday');
+  if(!d){ if(tdy) tdy.textContent=''; box.innerHTML='<div class="empty">Esegui <span class="num">71_console_pubblicita.sql</span> e poi aggiorna.</div>'; return; }
+  const n=v=>Number(v||0);
+  const val=n(d.valore_video)||10;
+  const stima=v=>'€'+(n(v)*val/1000).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(tdy) tdy.textContent=n(d.video_oggi)+' video oggi';
+  const gg=Array.isArray(d.giorni)?d.giorni:[];
+  const max=Math.max(1,...gg.map(g=>n(g.fc)+n(g.avv)));
+  const fmtG=s=>{ const p=String(s||'').split('-'); return p.length===3?(p[2]+'/'+p[1]):''; };
+  const bars=gg.map((g,i)=>{ const t=n(g.fc)+n(g.avv);
+    return '<span'+(i===gg.length-1?' class="today"':'')+' title="'+esc(fmtG(g.g))+': '+t+'"><i class="'+(t?'':'zero')+'" style="height:'+(t?Math.max(4,Math.round(t/max*100)):3)+'%"></i></span>'; }).join('');
+  const it=d.inter||{};
+  const netPro=n(d.pro_lordo)/1.22*0.85;
+  box.innerHTML=
+      '<div class="grid">'
+    +   '<div class="stat blue"><b>'+n(d.video_oggi)+'</b><span>Video oggi</span></div>'
+    +   '<div class="stat"><b>'+n(d.video_7g)+'</b><span>Ultimi 7 giorni</span></div>'
+    +   '<div class="stat"><b>'+n(d.video_30g)+'</b><span>Ultimi 30 giorni</span></div>'
+    + '</div>'
+    + (gg.length?('<div class="mbars">'+bars+'</div><div class="mbl"><span>'+esc(fmtG(gg[0].g))+'</span><span>Video al giorno, FC coins e Avvento</span><span>oggi</span></div>'):'')
+    + '<div class="grid" style="margin-top:14px">'
+    +   '<div class="stat green"><b>'+stima(d.video_30g)+'</b><span>Stima video, 30 giorni</span></div>'
+    +   '<div class="stat"><b>'+n(d.chi_7g)+'</b><span>Persone che guardano, 7 giorni</span></div>'
+    +   '<div class="stat gold"><b>'+n(d.pro_vendite)+'</b><span>Pro venduti'+(n(d.pro_vendite)?' · €'+netPro.toLocaleString('it-IT',{maximumFractionDigits:0})+' netti':'')+'</span></div>'
+    + '</div>'
+    + '<div style="margin-top:14px">'
+    +   '<div class="kv"><span class="k">FC coins nelle leghe</span><span class="v">'+n(d.coins_saldo).toLocaleString('it-IT')+' · '+n(d.coins_leghe)+(n(d.coins_leghe)===1?' lega':' leghe')+'</span></div>'
+    +   '<div class="kv"><span class="k">Valore di un video</span><span class="v">+'+val+' FC coins</span></div>'
+    +   '<div class="kv"><span class="k">Annunci a schermo intero</span><span class="v">'+(it.attivi===false?'Spenti':('1 ogni '+n(it.ogni)+' aperture · max '+n(it.max_giorno)+' al giorno'))+'</span></div>'
+    + '</div>'
+    + '<p class="note">La stima conta solo i video con premio, al valore del video (+'+val+' FC coins = '+(val/10).toLocaleString('it-IT')+' cent). Gli annunci a schermo intero non vengono registrati: il guadagno vero, tutto compreso, &egrave; nell&rsquo;app AdMob.</p>';
 }
 
 let _adp=null;
