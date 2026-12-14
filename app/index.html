@@ -46,6 +46,25 @@
   #preboot{animation:pbGiveUp .4s ease 12s forwards}
   /* 01/12/2026 — a Natale stesso sfondo dello splash natalizio: niente salto di colore */
   html.xmas #preboot{background:radial-gradient(90% 55% at 50% 22%, rgba(224,54,74,.26), transparent 62%),radial-gradient(70% 40% at 50% 62%, rgba(255,194,61,.10), transparent 70%),radial-gradient(90% 45% at 50% 105%, rgba(47,217,138,.14), transparent 62%),linear-gradient(180deg,#0c1a33,#08142a 60%,#0a1a30)}
+  /* 08/12/2026 — PARTITE A 7: pedine un po' piu' piccole (con 4 sulla stessa linea e lo schermo
+     da 360px del Galaxy S9 quelle da 110px si toccavano); nome su una riga, se e' lungo il
+     carattere scende (p7FitTags). Controllato su 393 e 360px anche con nomi lunghi e 5 eventi. */
+  .pitch.p7 .slot{width:86px}
+  .pitch.p7 .pawn img{height:92px!important}
+  .pitch.p7 .slot .disc{width:48px;height:48px;margin-top:44px}
+  .pitch.p7 .slot .plus{font-size:23px}
+  .pitch.p7 .slot .tag{font-size:11px;max-width:80px;white-space:nowrap;overflow:hidden;padding:2px 5px;box-sizing:border-box}
+  .pitch.p7 .voto{font-size:10.5px}
+  .pitch.p7 .evs i{font-size:min(var(--esz,11px),11px)}
+  .p7-admin{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+  .p7-admin-t{font-weight:700;font-size:14px;margin-bottom:8px}
+  .p7-seg{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
+  .p7-seg button{flex:1;height:38px;border:0;border-radius:9px;background:none;color:var(--muted);font:inherit;font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .p7-seg button.on{background:var(--accent);color:#fff;font-weight:700}
+  .p7-seg button.lock{opacity:.75}
+  .p7-pro{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--gold)}
+  .p7-desc{color:var(--muted);font-size:12px;margin-top:9px;line-height:1.5}
+  .p7-warn{color:var(--gold-soft);font-size:12.5px;margin-top:10px;line-height:1.5}
 </style>
 <title>FantaCalcetto</title>
 <meta name="robots" content="noindex">
@@ -3860,6 +3879,19 @@
         <input class="ob-input" id="newTeamInput" maxlength="24" autocomplete="off" placeholder="Nome della squadra">
         <button class="set-btn" style="margin-top:10px" onclick="createMyTeam()">🛡️ Crea la mia squadra</button>
       </div>
+      <!-- 14/12/2026 — al contrario: chi è entrato come «solo allenatore» si crea
+           la card giocatore senza rifare l'account. -->
+      <div class="set-card" id="noPlayerCard" style="display:none"><h3 data-ic="🏃">La tua card giocatore</h3>
+        <p class="vs" style="color:var(--muted);font-size:12.5px;line-height:1.5;margin:0 0 10px">Sei entrato come solo allenatore: hai la tua squadra, ma non sei nel listone. Creando la card giocatore puoi essere schierato e votato, e hai le tue statistiche.</p>
+        <input class="ob-input" id="newPlayerInput" maxlength="16" autocomplete="off" placeholder="Nome del personaggio">
+        <div class="ed-sw" id="newPlayerRoleSw" style="margin-top:10px"></div>
+        <button type="button" class="disc-head" id="npDiscHead" style="margin-top:10px" onclick="toggleNpAv()">
+          <span class="disc-cur" id="npAvCur"></span>
+          <span class="disc-act">Avatar <span class="disc-chev">▾</span></span>
+        </button>
+        <div class="avgrid disc-body" id="npGrid" style="display:none"></div>
+        <button class="set-btn" style="margin-top:10px" onclick="createMyPlayer(this)">🏃 Crea la mia card giocatore</button>
+      </div>
       <div class="set-card"><h3 data-ic="✍️" id="setPlayerCardLab">Nome personaggio</h3><input class="ob-input" id="setPlayerInput" maxlength="16" autocomplete="off"></div>
       <div class="set-card" id="setRoleCard" style="display:none"><h3 data-ic="🎽">Ruolo</h3><div class="ed-sw" id="setRoleSw"></div></div>
       <div class="set-card" id="setAvatarCard"><h3 data-ic="🧍">Avatar</h3>
@@ -4624,7 +4656,7 @@ function presencePollOpen(){
    le formazioni restano chiuse finche' l'admin non li segna. Con il portiere
    fisso serve anche un POR tra i presenti. Lo stesso controllo (senza il POR)
    lo fa il database con la policy «lineup gate». */
-const MIN_PRESENT=5;
+let MIN_PRESENT=5;   // 08/12/2026: 5 o 7 (fcN), lo aggiorna il modulo delle partite a 7
 function presGateReason(){
   if(!currentMd || currentMd.status==='closed') return '';
   if(Number(currentMd.id)<0) return '';   // giornata del tutorial
@@ -4662,6 +4694,174 @@ let formModule='1-2-2';
 let SLOTS=MODULES[formModule].slots;
 // Requisiti di reparto per ogni modulo (slot di movimento, il POR è sempre 1)
 const MODULE_NEED={ '1-3-1':{ATT:1,DIF:3}, '1-2-2':{ATT:2,DIF:2}, '1-1-3':{ATT:3,DIF:1} };
+/* ==========================================================================
+   PARTITE A 7 (preparato l'08/12/2026, SPENTO)
+   Tutto parte da get_p7_context() (SQL C_modalita_7.sql). Se la funzione non c'e'
+   (SQL non ancora lanciato) la lega resta a 5 e l'app si comporta esattamente come prima.
+   - ogni stagione ha il suo formato (5 o 7): fcN() dice quello della giornata in corso;
+   - moduli a 7: 1-3-3 (base), 1-4-2 (+3), 1-2-4 (-3); 1-3-3 a ruoli liberi se
+     coi presenti non si completa nessun modulo;
+   - campo a 7 (classe .p7): pedine piu' piccole, file da 4 simmetriche;
+   - impostazioni (admin): scelta 5/7 per la stagione, solo Pro, prima della 1a giornata;
+   - lega a 7 senza Pro: si consulta tutto, le giornate nuove non si aprono.
+   Nel tutorial (giornata finta, id negativo) si gioca sempre a 5.
+   ========================================================================== */
+const MODULES7={
+  '1-3-3':{bonus:0, slots:[{key:"a1",label:"ATT",x:18,y:2},{key:"a2",label:"ATT",x:50,y:8},{key:"a3",label:"ATT",x:82,y:2},{key:"d1",label:"DIF",x:18,y:36},{key:"d2",label:"DIF",x:50,y:42},{key:"d3",label:"DIF",x:82,y:36},{key:"g1",label:"POR",x:50,y:73}]},
+  '1-4-2':{bonus:3, slots:[{key:"a1",label:"ATT",x:30,y:3},{key:"a2",label:"ATT",x:70,y:3},{key:"d1",label:"DIF",x:14,y:35},{key:"d2",label:"DIF",x:36,y:42},{key:"d3",label:"DIF",x:64,y:42},{key:"d4",label:"DIF",x:86,y:35},{key:"g1",label:"POR",x:50,y:73}]},
+  '1-2-4':{bonus:-3, slots:[{key:"a1",label:"ATT",x:14,y:1},{key:"a2",label:"ATT",x:36,y:8},{key:"a3",label:"ATT",x:64,y:8},{key:"a4",label:"ATT",x:86,y:1},{key:"d1",label:"DIF",x:30,y:40},{key:"d2",label:"DIF",x:70,y:40},{key:"g1",label:"POR",x:50,y:73}]}
+};
+Object.assign(MODULES, MODULES7);
+Object.assign(MODULE_NEED, {'1-3-3':{ATT:3,DIF:3}, '1-4-2':{ATT:2,DIF:4}, '1-2-4':{ATT:4,DIF:2}});
+const FC_MODS5=['1-2-2','1-3-1','1-1-3'], FC_MODS7=['1-3-3','1-4-2','1-2-4'];
+let p7={enabled:false, size:5, sizes:{}, season_id:null, season_open:false, mds:0, is_pro:false, can_change:false, blocked:false};
+let _p7CtxP=null, p7NextSize=null;
+
+/* giocatori per squadra della giornata in corso (5 o 7) */
+function fcN(){
+  if(typeof currentMd!=='undefined' && currentMd){
+    if(Number(currentMd.id)<0) return 5;                       // tutorial: sempre a 5
+    const v=currentMd.season_id!=null ? (p7.sizes||{})[String(currentMd.season_id)] : null;
+    if(v!=null) return Number(v)===7?7:5;
+  }
+  return Number(p7.size)===7?7:5;
+}
+function fcMods(){ return fcN()===7?FC_MODS7:FC_MODS5; }
+function fcBase(){ return fcN()===7?'1-3-3':'1-2-2'; }
+function fcIs7Mod(m){ return FC_MODS7.indexOf(m)>=0; }
+/* ruoli liberi: a 5 quando manca un reparto (come sempre), a 7 quando nessun modulo si completa */
+function fcMissingDept(nATT,nDIF){
+  if(fcN()!==7) return (nATT===0 || nDIF===0);
+  return !FC_MODS7.some(m=>nATT>=MODULE_NEED[m].ATT && nDIF>=MODULE_NEED[m].DIF);
+}
+function p7FreeInfo(){
+  return fcN()===7
+    ? '⚠️ Con questi presenti nessun modulo è completo. Si gioca <b>1-3-3 a ruoli liberi</b>: nessun bonus di modulo.'
+    : '⚠️ Manca un reparto tra i presenti. Si gioca <b>1-2-2 a ruoli liberi</b>: nessun bonus di modulo.';
+}
+/* il modulo in campo deve essere del formato giusto (es. appena cambiata la stagione) */
+function p7SyncModule(){
+  MIN_PRESENT=fcN();
+  if(fcMods().indexOf(formModule)<0){
+    formModule=fcBase(); SLOTS=MODULES[formModule].slots; lineup={}; captain=null;
+  }
+}
+/* nomi lunghi nel campo a 7: il carattere scende finche' il nome sta nell'etichetta (min 8,5px) */
+function p7FitTags(root){
+  if(!root) return;
+  root.querySelectorAll('.pitch.p7 .slot .tag').forEach(t=>{
+    t.style.fontSize=''; let fs=11;
+    while(t.scrollWidth>t.clientWidth && fs>8.5){ fs-=0.5; t.style.fontSize=fs+'px'; }
+  });
+}
+function p7AfterScores(){ try{ p7FitTags(document.getElementById('pitch')); }catch(_){ } }
+
+async function p7LoadCtx(force){
+  if(_p7CtxP && !force) return _p7CtxP;
+  _p7CtxP=(async()=>{
+    try{
+      const {data,error}=await sb.rpc('get_p7_context');
+      if(error||!data) throw error||new Error('no ctx');
+      p7=Object.assign({enabled:false,size:5,sizes:{}},data);
+      p7.sizes=p7.sizes||{};
+    }catch(_){ p7={enabled:false, size:5, sizes:{}, season_id:null, season_open:false, mds:0, is_pro:false, can_change:false, blocked:false}; }
+    MIN_PRESENT=fcN();
+    if(p7.enabled && !PRO_TAB.some(r=>r[1]==='Partite a 7')) PRO_TAB.splice(5,0,['⚽','Partite a 7',0,1]);
+    return p7;
+  })();
+  return _p7CtxP;
+}
+
+/* ---------- Impostazioni › Stagione (solo admin) ---------- */
+function p7SizeName(n){ return Number(n)===7?'Partite a 7':'Partite a 5'; }
+function p7SeasonAdminHTML(){
+  if(!p7.enabled) return '';
+  const pro=!!p7.is_pro;
+  const desc='<p class="vs p7-desc"><b>A 7</b>: formazione da 7 con i moduli 1-3-3, 1-4-2 (+3) e 1-2-4 (−3). Le formazioni si aprono con almeno 7 presenti. Cambiando formato i crediti dei giocatori si adattano da soli.</p>';
+  const seg=(cur,fn)=>`<div class="p7-seg"><button class="${Number(cur)!==7?'on':''}" onclick="${fn}(5)">A 5</button><button class="${Number(cur)===7?'on':''}${pro?'':' lock'}" onclick="${pro?fn+'(7)':'openPro(\'a7\')'}">A 7${pro?'':' <span class="p7-pro">PRO</span>'}</button></div>`;
+  const warn=p7.blocked
+    ? '<p class="vs p7-warn">⚠️ La lega gioca a 7, che è solo per le leghe Pro: rinnova Pro per aprire nuove giornate, oppure scegli <b>A 5</b> per la prossima stagione.</p>' : '';
+  if(p7.can_change && currentSeason && currentSeason.status==='open')
+    return `<div class="p7-admin"><div class="p7-admin-t">Giocatori per squadra · Stagione ${currentSeason.number}</div>${seg(p7.size,'p7SetSize')}${warn}${desc}<p class="vs p7-desc">Si può cambiare fino alla prima giornata.</p></div>`;
+  if(seasonBreak() && !seasonIsEmptyOpen(currentSeason)){
+    const cur=p7NextSize||p7.size||5;
+    return `<div class="p7-admin"><div class="p7-admin-t">Giocatori per squadra · Stagione ${nextSeasonNumber()}</div>${seg(cur,'p7PickNext')}${warn}${desc}</div>`;
+  }
+  return `<div class="p7-admin">${warn}<p class="vs p7-desc">Formato: <b>${p7SizeName(p7.size)}</b> · si sceglie a ogni nuova stagione, prima della prima giornata.</p></div>`;
+}
+async function p7SetSize(n){
+  n=Number(n)===7?7:5;
+  if(n===Number(p7.size)) return;
+  if(!confirm(n===7
+      ? 'Passare alle partite a 7?\n\nFormazioni da 7 giocatori con i moduli 1-3-3, 1-4-2 e 1-2-4, aperte con almeno 7 presenti. I crediti dei giocatori scendono per stare nei 100 a disposizione.'
+      : 'Tornare alle partite a 5?\n\nFormazioni da 5 giocatori con i moduli 1-2-2, 1-3-1 e 1-1-3. I crediti dei giocatori risalgono come prima.')) return;
+  const {error}=await sb.rpc('set_season_size',{p_size:n});
+  if(error){ toast(/season_started/.test(String(error.message))?'La stagione è già iniziata: si cambia dalla prossima':errText(error)); return; }
+  await p7LoadCtx(true);
+  try{ await loadPlayers(); }catch(_){ }
+  p7SyncModule(); renderAll();
+  toast(p7SizeName(n)+' ✓');
+}
+function p7PickNext(n){ p7NextSize=Number(n)===7?7:5; renderSeasonAdmin(); }
+/* dopo «Inizia la Stagione N»: applica la scelta fatta prima */
+async function p7ApplyNextSize(){
+  if(!p7.enabled || !p7NextSize) return;
+  const n=p7NextSize; p7NextSize=null;
+  if(n===Number(p7.size)) return;
+  try{ const {error}=await sb.rpc('set_season_size',{p_size:n}); if(error) toast(errText(error)); }catch(_){ }
+  await p7LoadCtx(true);
+  try{ await loadPlayers(); }catch(_){ }
+}
+
+/* ---------- 14/12/2026 — NOVITA': avviso «Arriva il calcetto a 7» ----------
+   Una volta per account, solo con l'interruttore acceso (p7.enabled), fino a P7_NEWS_UNTIL.
+   Testo breve; scorrendo c'e' un campo a 7 di esempio (1-3-3, avatar veri dell'app).
+   Aspetta il tutorial e le altre finestre (stesse regole dell'avviso FC coins). */
+const P7_NEWS_UNTIL='2027-02-01T00:00:00+01:00';
+async function p7News(n){
+  if(!profile || !user) return;
+  const key='fc_news_p7_'+user.id;
+  try{ if(Date.now()>Date.parse(P7_NEWS_UNTIL) || localStorage.getItem(key)) return; }catch(_){ return; }
+  try{ await p7LoadCtx(); }catch(_){ }
+  if(!p7.enabled) return;
+  const busy=(typeof TUT!=='undefined' && TUT) || (typeof tutBusy==='function' && tutBusy()) || document.getElementById('fcGate')
+    || (typeof _bioPending!=='undefined' && _bioPending) || document.getElementById('lnOk') || document.querySelector('.fc-modal')
+    || (document.getElementById('pag') && document.getElementById('pag').classList.contains('open'));
+  if(busy){ if((n||0)<24) setTimeout(()=>p7News((n||0)+1),5000); return; }
+  const pro=isPro()||!!p7.is_pro, op=canOp();
+  const B='<b style="color:#eaf1fb">';
+  const who = !op ? 'Lo sceglie l’admin a inizio stagione.'
+            : pro ? 'Scegli '+B+'A 7</b> in Impostazioni › Stagione, prima della prima giornata.'
+                  : 'Passa a Pro e scegli '+B+'A 7</b> in Impostazioni › Stagione.';
+  const html='<div style="text-align:center;font-size:11px;font-weight:800;letter-spacing:.14em;color:#ffcf5a;margin-bottom:6px">NOVITÀ · PRO</div>'
+    +'<div style="'+FC_MT+'">Arriva il calcetto a 7 ⚽</div>'
+    +'<p style="'+FC_MP+';text-align:center">Ora si gioca anche '+B+'7&nbsp;contro&nbsp;7</b>, con <b style="color:#ffcf5a">FantaCalcetto Pro</b>. '+who+'</p>'
+    +'<div style="text-align:center;color:#8aa3c2;font-size:12.5px;font-weight:700">Scorri per vedere il campo ↓</div>'
+    +'<div id="p7nBox" style="position:relative;overflow:hidden;margin:10px 0 6px;border-radius:18px"><div class="pitch p7" id="p7nPitch" style="width:340px;margin:0;transform-origin:top left"></div></div>'
+    +'<p style="color:#8aa3c2;font-size:11.5px;text-align:center;margin:0 0 14px">Esempio con il modulo 1-3-3</p>'
+    +((op&&!pro) ? '<button id="p7nPro" style="'+FC_MB+'">Scopri FantaCalcetto Pro</button><button id="p7nOk" style="'+FC_ML+'">Ho capito</button>'
+                 : '<button id="p7nOk" style="'+FC_MB+'">Ho capito 👍</button>');
+  const m=fcModal(html);
+  const mark=()=>{ try{ localStorage.setItem(key,'1'); }catch(_){ } };
+  const NM=['Marco','Massimiliano','Luca B.','Davide','Pierfrancesco','Simo','Andrea'];
+  const AV=(typeof avatars!=='undefined' && avatars ? avatars : []).map(a=>a.name);
+  const box=m.querySelector('#p7nBox'), pitch=m.querySelector('#p7nPitch');
+  if(box && pitch){
+    let i=0;
+    pitch.innerHTML=PITCH_MARKS+MODULES['1-3-3'].slots.map(s=>{
+      const por=s.label==='POR', k=por?6:Math.min(i++,5), cap=(s.key==='a1');
+      const av=AV.length?AV[k%AV.length]:'';
+      return `<div class="slot ${cap?'captain':''} ${por?'por':''}" style="left:${s.x}%;top:${s.y}%"><div class="pawn">${avatarImg(av,104)}${cap?'<span class="cap">C</span>':''}</div><div class="tag">${NM[k]}</div></div>`;
+    }).join('');
+    p7FitTags(box);
+    const z=Math.min(1, (box.clientWidth||340)/340);
+    pitch.style.transform='scale('+z+')';
+    box.style.height=Math.round(pitch.offsetHeight*z)+'px';
+  }
+  const ok=m.querySelector('#p7nOk'); if(ok) ok.onclick=()=>{ mark(); m.remove(); };
+  const pb=m.querySelector('#p7nPro'); if(pb) pb.onclick=()=>{ mark(); m.remove(); openPro('a7'); };
+}
+
 // Calcola, in base ai PRESENTI correnti, quali moduli sono selezionabili.
 // Se manca completamente un reparto (0 ATT o 0 DIF) -> solo 1-2-2 a "ruoli liberi".
 function fieldAvailability(){
@@ -4675,17 +4875,17 @@ function fieldAvailability(){
        ATT e come DIF). Stessa regola in _lineup_overflow (SQL, crediti). */
   });
   const available=new Set();
-  const missingDept = (nATT===0 || nDIF===0);
+  const missingDept = fcMissingDept(nATT,nDIF);   // P7
   if(missingDept){
-    available.add('1-2-2');           // unico modulo, a ruoli liberi
+    available.add(fcBase());          // unico modulo, a ruoli liberi (1-2-2 o 1-3-3)
     return {nATT,nDIF,available,freeRoles:true};
   }
-  Object.keys(MODULE_NEED).forEach(m=>{
+  fcMods().forEach(m=>{
     const need=MODULE_NEED[m];
     if(nATT>=need.ATT && nDIF>=need.DIF) available.add(m);
   });
   // safety: se per qualche motivo nessuno è disponibile, lascia 1-2-2
-  if(available.size===0) available.add('1-2-2');
+  if(available.size===0) available.add(fcBase());
   return {nATT,nDIF,available,freeRoles:false};
 }
 /* 13/11/2026 — bonus moduli da ±5 a ±3, NON retroattivo: valgono ±3 le giornate con id >= FC_MOD3_FROM
@@ -4737,7 +4937,7 @@ function ensureValidModule(){
   if(!currentMd || mdPresent.size===0) return fieldAvailability();
   const av=fieldAvailability();
   if(!av.available.has(formModule)){
-    const fallback = av.available.has('1-2-2') ? '1-2-2' : av.available.values().next().value;
+    const fallback = av.available.has(fcBase()) ? fcBase() : av.available.values().next().value;
     if(fallback && fallback!==formModule){
       formModule=fallback; SLOTS=MODULES[formModule].slots; lineup={}; captain=null;
     }
@@ -4761,7 +4961,7 @@ function renderModulePicker(){
   const box=document.getElementById('modPick'); if(!box)return;
   const lk=lineupLocked;
   const av=fieldAvailability();
-  box.innerHTML=Object.keys(MODULES).map(m=>{
+  box.innerHTML=fcMods().map(m=>{
     const ok=av.available.has(m);
     const b=modBonusOf(m,(currentMd&&currentMd.id)||0), sub=b>0?('parti +'+b):(b<0?('parti '+b):'nessun bonus');
     const need=MODULE_NEED[m];
@@ -4775,7 +4975,7 @@ function renderModulePicker(){
   if(av.freeRoles){
     if(!info){ info=document.createElement('div'); info.id='modFreeInfo'; info.className='mod-free-info'; box.parentNode.insertBefore(info, box.nextSibling); }
     info.style.display='block';
-    info.innerHTML='⚠️ Manca un reparto tra i presenti. Si gioca <b>1-2-2 a ruoli liberi</b>: nessun bonus di modulo.';
+    info.innerHTML=p7FreeInfo();
   } else if(info){ info.style.display='none'; }
 }
 
@@ -6728,6 +6928,7 @@ async function afterLogin(){
     fcStep('crediti', ()=>loadCreditConfig()); // metodo crediti + sondaggio valori per tutti
     fcStep('notifiche', ()=>ensurePush()); // riaggancia le notifiche se la subscription era scaduta
     fcStep('novita', ()=>maybeShowNews()); // 7.1 — avviso «Novità» una volta per dispositivo (blocco NOVITÀ in fondo)
+    fcStep('novita7', ()=>{ setTimeout(()=>p7News(0), 1500); }); // 14/12/2026 — novità partite a 7 (P7)
     fcStep('chat', ()=>refreshChatUnread()); // 7.1 — pallino del tasto chat (amministratori e super-admin)
     fcStep('loghi', ()=>maybeShowLogoIntro()); // novità loghi: chiede di scegliere il logo a chi non ce l'ha ancora
     fcStep('allenatore', ()=>maybeAskCoachAvatar(0)); // 01/12/2026 — solo allenatore senza avatar da allenatore: lo sceglie
@@ -6814,6 +7015,7 @@ async function loadSeason(){
   // torna "aperta", ma il recap della precedente deve restare raggiungibile.
   try{ const {data:ls}=await sb.rpc('get_last_closed_season'); lastClosedSeason=(ls&&ls[0])||null; }
   catch(_){ lastClosedSeason=null; }
+  await p7LoadCtx(true);    // partite a 5 o a 7
   computeDisplaySeason();    // PRIMA dell'elenco: viewSeasonId parte da qui
   await loadSeasonsList();   // elenco stagioni consultabili + viewSeasonId
   renderSeasonUI();
@@ -6883,6 +7085,7 @@ function renderSeasonAdmin(){
   if(lastClosedSeason){
     html+=`<button class="save" style="margin-top:14px" onclick="openSeasonRecapLatest()">🏆 Apri il recap della Stagione ${lastClosedSeason.number}</button>`;
   }
+  html+=p7SeasonAdminHTML();
   box.innerHTML=html;
   renderMaintBox();
 }
@@ -6933,6 +7136,7 @@ async function openSeasonNow(){
   if(!confirm('Iniziare la Stagione '+_n+'?\n\nClassifica e statistiche di stagione ripartono da zero con la prima giornata.\nTraguardi, gol in carriera e albo d\'oro restano.')) return;
   const {error}=await sb.rpc('ensure_open_season');
   if(error){ toast(errText(error)); return; }
+  await p7ApplyNextSize();
   await loadSeason(); await loadStandings(); await loadMatchdaysList();
   renderAll(); renderHomeBcards(true);
   toast('Stagione '+_n+' aperta · programma la prima giornata');
@@ -7017,9 +7221,9 @@ function heroState(){
       return {ttl:'Formazioni <span class="hot">in attesa</span>', cta:'Vedi la classifica \u2192',
               fn:"go('classifica')", note:_g+'. Aspettiamo l\u2019admin.'};
     const n=Object.keys(lineup||{}).length;
-    if(n<5)
+    if(n<fcN())
       return {ttl:'Pronto a <span class="hot">schierare?</span>', cta:'Schiera la formazione \u2192',
-              fn:"go('formazione')", note:n?('Ti mancano '+(5-n)+(n===4?' giocatore.':' giocatori.')):''};
+              fn:"go('formazione')", note:n?('Ti mancano '+(fcN()-n)+(n===fcN()-1?' giocatore.':' giocatori.')):''};
     return {ttl:'Formazione <span class="hot">pronta</span>', cta:'Rivedi il campo \u2192',
             fn:"go('formazione')", note:'Puoi cambiarla fino a 5 minuti prima del via.'};
   }
@@ -8415,7 +8619,7 @@ function canIVote(){
 async function loadMatchdayData(){
   await loadMatchday();
   await loadMatchdaysList();
-  lineup={}; captain=null; myVotes={}; averages={}; adminStats={}; myNom={mvp:'',sega:''}; mvpPid=0; segaPid=0; formModule='1-2-2'; SLOTS=MODULES[formModule].slots; voteDirty=false;
+  lineup={}; captain=null; myVotes={}; averages={}; adminStats={}; myNom={mvp:'',sega:''}; mvpPid=0; segaPid=0; formModule=fcBase(); SLOTS=MODULES[formModule].slots; voteDirty=false;
   if(currentMd){
     await Promise.all([loadLineup(), loadMyVotes(), loadAverages(),
                        loadMatchStats(), loadMyNom(), loadMvpSega(), loadMdTeams(true)]);
@@ -8460,7 +8664,7 @@ function lineupDraftRestore(){
   try{
     const raw=draftGet(k,'fc_lin_'+currentMd.id); if(!raw)return false;
     const d=JSON.parse(raw);
-    if(!d||!d.lineup||Object.keys(d.lineup).length<5)return false;
+    if(!d||!d.lineup||Object.keys(d.lineup).length<fcN())return false;
     // i giocatori devono esistere ancora ed essere presenti in questa giornata
     const ids=Object.values(d.lineup);
     if(!ids.every(id=>players.some(p=>p.id===id&&isPresent(p))))return false;
@@ -8524,7 +8728,7 @@ function renderLineupWarn(){
 }
 async function loadLineup(){
   if(!currentMd)return;
-  formModule='1-2-2'; SLOTS=MODULES[formModule].slots;
+  formModule=fcBase(); SLOTS=MODULES[formModule].slots;
   lineupUnsaved=false;
   if(currentMd.status==='closed'){ lineup={}; captain=null; lineupDraftClear(); return; }   // giornata chiusa: campo azzerato (lo storico resta in Lega)
   const {data:lm}=await sb.from('lineup_modules').select('module').eq('matchday_id',currentMd.id).eq('manager_id',user.id).maybeSingle();
@@ -9418,7 +9622,7 @@ async function createMatchday(kickoffISO, skipPoll){
   await afterMatchdayCreated(data, skipPoll);
 }
 async function afterMatchdayCreated(data, skipPoll){
-  currentMd=data; lineup={}; captain=null; myVotes={}; averages={}; adminStats={}; myNom={mvp:'',sega:''}; mvpPid=0; segaPid=0; formModule='1-2-2'; SLOTS=MODULES[formModule].slots;
+  currentMd=data; lineup={}; captain=null; myVotes={}; averages={}; adminStats={}; myNom={mvp:'',sega:''}; mvpPid=0; segaPid=0; formModule=fcBase(); SLOTS=MODULES[formModule].slots;
   mdPresent=new Set();      // nuova giornata: nessuno preselezionato, l'admin sceglie chi gioca
   await loadSeason();       // la giornata può aver fatto partire una nuova stagione
   await loadMatchdaysList(); await loadMdPresent(); await loadPlayerStats();
@@ -9437,7 +9641,7 @@ async function afterMatchdayCreated(data, skipPoll){
             : "Le formazioni si aprono appena l'admin segna chi gioca.");
 }
 function clearRoundLocal(){
-  lineup={}; captain=null; formModule='1-2-2'; SLOTS=MODULES[formModule].slots;   // campo
+  lineup={}; captain=null; formModule=fcBase(); SLOTS=MODULES[formModule].slots;   // campo
   myVotes={}; myNom={mvp:'',sega:''}; mvpPid=0; segaPid=0;                          // voti + MVP
   adminStats={}; averages={};
 }
@@ -10538,6 +10742,7 @@ function proWhyText(reason){
     case 'rinnovo': return 'La nuova stagione parte quando finisce quella in corso.';
     case 'ads':     return 'Con Pro la lega gioca senza pubblicit\u00e0.';
     case 'coins':   return 'Con le FC coins sbloccate lo sconto su Pro, fino a Pro gratis.';
+    case 'a7':      return 'Le partite a 7 sono per le leghe Pro.';
     default:        return 'Per le leghe con pi\u00f9 di '+cap+' partecipanti e per consultare le stagioni archiviate.';
   }
 }
@@ -13475,10 +13680,12 @@ function renderMarket(){
     </div>`;}).join('');
 }
 function renderPitch(){
+  p7SyncModule();   // P7: modulo e presenti minimi del formato
   ensureValidModule();
   try{ renderMdTeams(); }catch(_){ }   // 7.x — il pallino verde segue la formazione
   renderModulePicker();
   const pitch=document.getElementById('pitch');
+  pitch.classList.toggle('p7', fcN()===7);
   pitch.querySelectorAll('.slot').forEach(e=>e.remove());
   SLOTS.forEach(s=>{
     const p=players.find(x=>x.id===lineup[s.key]); const filled=!!p,cap=captain===s.key,isPor=s.label==='POR';
@@ -13506,8 +13713,9 @@ function updateBudget(){
   if(cb) cb.style.display=(n>0 && !lineupLocked)?'inline-flex':'none';
   if(lineupLocked){btn.disabled=true;btn.textContent=lineupBlockReason();return;}
   if(over){btn.disabled=true;btn.textContent='Sfori il budget di '+(spent-BUDGET)+' cr';return;}
-  btn.disabled=!(n===5 && captain);
-  btn.textContent=n===5?(captain?'Conferma formazione ✓':'👑 Scegli il capitano'):`Mancano ${5-n} giocatori`;
+  const _N=fcN();
+  btn.disabled=!(n===_N && captain);
+  btn.textContent=n===_N?(captain?'Conferma formazione ✓':'👑 Scegli il capitano'):`Mancano ${_N-n} giocator${_N-n===1?'e':'i'}`;
 }
 /* ---------- L'MVP VALE +3, SEMPRE E OVUNQUE ----------
    Com'era prima: capitano e MVP si moltiplicavano fra loro, e sulla stessa
@@ -13636,6 +13844,7 @@ function updateScores(){
     if(yc){ const g=r.gi||0; yc.style.display=g?'grid':'none'; yc.textContent=g>1?String(g):''; }
     if(tg){ tg.textContent=(mvp&&pid===mvp)?' 🏆':''; }
     if(ev){ ev.innerHTML=evs; ev.style.cssText=evsStyle(evs); }});
+  p7AfterScores();
   document.getElementById('ptTotal').textContent=total.toFixed(1);
 }
 function slotTap(key){
@@ -13708,7 +13917,7 @@ document.getElementById('saveBtn').onclick=async function(){
   if(this.disabled)return;
   if(!currentMd){toast('Nessuna giornata aperta');return;}
   if(lineupLocked){toast('Formazioni bloccate');return;}
-  if(Object.keys(lineup).length<5){toast('Schiera 5 giocatori');return;}
+  if(Object.keys(lineup).length<fcN()){toast('Schiera '+fcN()+' giocatori');return;}
   if(!captain){toast('👑 Scegli il capitano prima di confermare');return;}
   const mdId=currentMd.id;
   const rows=Object.entries(lineup).map(([slot,pid])=>({slot,player_id:pid,is_captain:captain===slot}));
@@ -13777,7 +13986,7 @@ document.getElementById('saveBtn').onclick=async function(){
           && (!!me || !lm || lm.module===formModule);   // modulo: se non si riesce a leggerlo non blocca, se si legge deve coincidere
     }
   }catch(_){ }
-  if(saved===5 && same){
+  if(saved===fcN() && same){
     lineupUnsaved=false; lineupDraftClear();
     this.disabled=false; updateBudget(); renderLineupWarn();
     checkLineupAbsent();   // 6.1: rifatta la formazione, l'avviso sparisce
@@ -13786,15 +13995,15 @@ document.getElementById('saveBtn').onclick=async function(){
   lineupUnsaved=true;
   this.disabled=false; updateBudget(); renderLineupWarn();
   // la bozza resta sul telefono (lineupDraftSave sopra): se rientra, la ritrova in campo
-  try{ fcIncident('lineup_ko', (saved===5?'rimasta la vecchia · ':'righe '+saved+' · ')+String((err&&(err.code||''))||'')+' '+String((err&&err.message)||'nessun errore').slice(0,200)); }catch(_){ }
+  try{ fcIncident('lineup_ko', (saved===fcN()?'rimasta la vecchia · ':'righe '+saved+' · ')+String((err&&(err.code||''))||'')+' '+String((err&&err.message)||'nessun errore').slice(0,200)); }catch(_){ }
   const em=String((err&&err.message)||'');
   if(/row-level security|violates row level|42501|permission denied/i.test(em)){
     toast('Le formazioni di questa giornata sono chiuse.'); return;
   }
   if(err){ toast(errText(err)); return; }
   if(saved<0){ toast('⚠️ Non riesco a confermare il salvataggio. Controlla la connessione.'); return; }
-  if(saved===5){ toast('⚠️ Formazione NON salvata: vale ancora quella di prima. Riprova.'); return; }
-  toast('⚠️ Formazione NON salvata ('+saved+'/5). Riprova.');
+  if(saved===fcN()){ toast('⚠️ Formazione NON salvata: vale ancora quella di prima. Riprova.'); return; }
+  toast('⚠️ Formazione NON salvata ('+saved+'/'+fcN()+'). Riprova.');
 };
 
 /* ---------- VOTI ---------- */
@@ -15095,7 +15304,7 @@ async function openTeamLineup(managerId, teamName){
   let tot=mb;
   lns.forEach(r=>{ tot+=scoreOf(r.player_id,r.slot,r.is_captain,avg,stats,mvp,mdObj?mdObj.season_id:null,md).score; });
   document.getElementById('tlpHint').innerHTML=`Modulo <b>${mod}</b> · Totale <b>${tot.toFixed(1)}</b> pt`;
-  const order={a1:1,a2:2,a3:3,d1:4,d2:5,d3:6,g1:7};
+  const order={a1:1,a2:2,a3:3,a4:4,d1:5,d2:6,d3:7,d4:8,g1:9};
   const rowsList=lns.slice().sort((x,y)=>(order[x.slot]||9)-(order[y.slot]||9)).map(r=>{
     const p=players.find(x=>x.id===r.player_id);
     const sc=scoreOf(r.player_id,r.slot,r.is_captain,avg,stats,mvp,null,md);
@@ -15107,7 +15316,7 @@ async function openTeamLineup(managerId, teamName){
   }).join('');
   document.getElementById('tlpList').innerHTML=`
     <div class="tl-swipe">
-      <div class="tl-slide"><div class="pitch pitch-view">${PITCH_MARKS}${pitchSlotsHTML(mod,getp)}</div></div>
+      <div class="tl-slide"><div class="pitch pitch-view${fcIs7Mod(mod)?' p7':''}">${PITCH_MARKS}${pitchSlotsHTML(mod,getp)}</div></div>
       <div class="tl-slide"><div class="tl-listhead">Punti totali (bonus inclusi)${mb?` · modulo ${mod} ${mb>0?'+':''}${mb}`:''}</div>${rowsList}<div class="tl-tot">Totale squadra <b>${tot.toFixed(1)}</b></div></div>
     </div>
     <div class="tl-dots" id="tlDots">
@@ -15115,6 +15324,7 @@ async function openTeamLineup(managerId, teamName){
       <span class="tl-dotitem" data-i="1" onclick="tlGoSlide(1)"><i></i>Punti</span>
     </div>
     <div class="tl-swipehint" id="tlSwipeHint">Scorri a sinistra per i punti</div>`;
+  p7FitTags(document.getElementById('tlpList'));
   initTlSwipe();
 }
 function tlUpdatePager(i){
@@ -15446,6 +15656,14 @@ function openSettings(){
     const tc=document.getElementById('setTeamCard');  if(tc) tc.style.display=mgr?'':'none';
     const lc=document.getElementById('setLogoCard');  if(lc) lc.style.display=mgr?'':'none';   // 30/11/2026: anche chi e' solo allenatore
     const nt=document.getElementById('noTeamCard');   if(nt) nt.style.display=mgr?'none':'';
+    const np=document.getElementById('noPlayerCard'); if(np) np.style.display=(mgr&&!isPlayer)?'':'none';   // 14/12/2026
+    if(mgr&&!isPlayer){
+      npRole='ATT'; npAvatar=null;
+      const ni=document.getElementById('newPlayerInput'); if(ni) ni.value=profile.player_name||'';
+      const g=document.getElementById('npGrid'); if(g) g.style.display='none';
+      const h=document.getElementById('npDiscHead'); if(h) h.classList.remove('open');
+      renderNewPlayer();
+    }
   }
   document.getElementById('setNameInput').value=profile.team_name;
   document.getElementById('setPlayerInput').value=profile.player_name;
@@ -15557,6 +15775,51 @@ async function createMyTeam(){
   profile=await loadProfile();
   await loadStandings(); applyProfile(); renderAll(); openSettings();
   toast('Squadra creata \u2713 Ora puoi schierare');
+}
+/* 14/12/2026 — da «solo allenatore» a giocatore + allenatore, senza rifare l'account
+   (il contrario di createMyTeam). La card entra nel listone con 20 crediti, come
+   all'iscrizione; se c'e' una giornata aperta parte assente e la segna l'admin. */
+let npRole='ATT', npAvatar=null;
+function renderNewPlayer(){
+  const sw=document.getElementById('newPlayerRoleSw');
+  if(sw){
+    const b=(r,lab)=>`<button type="button" class="styb ${npRole===r?'on':''}" onclick="npRole='${r}';renderNewPlayer()">${lab}</button>`;
+    sw.innerHTML=b('ATT','Attaccante')+b('DIF','Difensore')+b('POR','Portiere');
+  }
+  const g=document.getElementById('npGrid');
+  if(g) g.innerHTML=avatars.map(a=>`<div class="avopt ${a.name===npAvatar?'on':''}" onclick="npAvatar='${a.name}';renderNewPlayer()"><img src="${a.url}"></div>`).join('')
+    +XMAS.mine('avatar').map(n=>`<div class="avopt ${n===npAvatar?'on':''}" onclick="npAvatar='${n}';renderNewPlayer()"><img src="${xmasUrl(n)}"></div>`).join('');
+  const c=document.getElementById('npAvCur');
+  if(c) c.innerHTML=npAvatar?avatarImg(npAvatar,44):'<span class="none">Scegli l\u2019avatar</span>';
+}
+function toggleNpAv(force){
+  const h=document.getElementById('npDiscHead'), b=document.getElementById('npGrid');
+  if(!h||!b) return;
+  const o=(force===true)?true:(b.style.display==='none');
+  b.style.display=o?'grid':'none'; h.classList.toggle('open',o);
+}
+async function createMyPlayer(btn){
+  const el=document.getElementById('newPlayerInput');
+  const nome=(el&&el.value||'').trim();
+  if(!nome){ toast('Scrivi il nome del personaggio'); if(el) el.focus(); return; }
+  if(!npAvatar){ toast('Scegli l\u2019avatar del personaggio'); toggleNpAv(true); return; }
+  if(!confirm('Creare la card giocatore «'+nome+'»?\n\nEntri nel listone: dalla prossima giornata puoi essere schierato e votato.')) return;
+  if(btn) btn.disabled=true;
+  try{
+    const {error}=await sb.rpc('create_my_player',{p_name:nome,p_role:npRole,p_avatar:npAvatar});
+    if(error){
+      const m=String(error.message||'');
+      if(m.includes('player_taken')) toast('Questo nome giocatore \u00e8 gi\u00e0 in uso nella lega');
+      else if(m.includes('already_player')) toast('Hai gi\u00e0 la tua card giocatore');
+      else if(m.includes('xmas_locked')) toast('Questo avatar non \u00e8 ancora sbloccato');
+      else if(/create_my_player|PGRST202|schema cache/i.test(m)) toast('Funzione non ancora attiva: avvisa l\u2019amministratore');
+      else toast(errText(error));
+      return;
+    }
+    profile=await loadProfile();
+    await loadPlayers(); await loadStandings(); applyProfile(); renderAll(); openSettings();
+    toast('Card giocatore creata \u2713');
+  } finally { if(btn) btn.disabled=false; }
 }
 document.getElementById('logoutBtn').onclick=async()=>{
   /* 6.4 — con altri account sul telefono si esce solo da questo e si passa al
@@ -15793,6 +16056,11 @@ function errText(e){
     return 'Sessione non valida: esci e rientra.';
   /* 4.4 — errori con un nome, alzati da save_lineup */
   if(/need_five_slots/i.test(m))   return 'Servono cinque giocatori schierati.';
+  if(/need_seven_slots/i.test(m))  return 'Servono sette giocatori schierati.';
+  if(/bad_module/i.test(m))        return 'Modulo non valido per questa stagione: scegline uno dall\u2019elenco.';
+  if(c==='FC031' || /p7_needs_pro/i.test(m))
+    return 'Le partite a 7 sono per le leghe Pro: rinnova Pro per aprire nuove giornate, oppure scegli le partite a 5 per la prossima stagione (Impostazioni \u203a Stagione).';
+  if(/p7_off/i.test(m))            return 'Le partite a 7 non sono ancora disponibili.';
   if(/need_one_captain/i.test(m))  return 'Serve un capitano, e uno solo.';
   if(/lineup_not_saved/i.test(m))  return 'Il salvataggio non \u00e8 andato a buon fine: la formazione \u00e8 rimasta com\u2019era. Riprova.';
   if(/no_matchday/i.test(m))       return 'Nessuna giornata aperta.';
@@ -17266,7 +17534,7 @@ async function loadRecapExtra(md){
       const mod=(modBy[myId]&&MODULES[modBy[myId]])?modBy[myId]:'1-2-2';
       const mb=modBonusOf(mod, md);
       let tot=mb, best=null, worst=null, cap=null, realW=0, realL=0;
-      const ord={a1:1,a2:2,a3:3,d1:4,d2:5,d3:6,g1:7};
+      const ord={a1:1,a2:2,a3:3,a4:4,d1:5,d2:6,d3:7,d4:8,g1:9};
       const rosa=myLns.map(r=>{
         const sc=scoreOf(r.player_id,r.slot,r.is_captain,avg,stats,mvp,null,md), pi=pInfo(r.player_id), st=stats[r.player_id]||{};
         if(st.esito==='V')realW++; else if(st.esito==='S')realL++;
