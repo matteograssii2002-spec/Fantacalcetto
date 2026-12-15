@@ -65,6 +65,27 @@
   .p7-pro{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--gold)}
   .p7-desc{color:var(--muted);font-size:12px;margin-top:9px;line-height:1.5}
   .p7-warn{color:var(--gold-soft);font-size:12.5px;margin-top:10px;line-height:1.5}
+
+  /* 15/12/2026 — MODALITA' DI GIOCO: interruttore Calcio a 5 / Calcio a 7 (Regole della lega e creazione lega) */
+  .p7m-sw{display:flex;gap:8px}
+  .p7m-sw button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:13px 8px 11px;border-radius:14px;
+    border:1.5px solid var(--line-strong);background:var(--surface);color:var(--muted);font-family:inherit;cursor:pointer;transition:transform .12s ease}
+  .p7m-sw button:active{transform:scale(.98)}
+  .p7m-sw button b{font-family:'Bricolage Grotesque',sans-serif;font-size:17px;font-weight:800;color:var(--text);white-space:nowrap}
+  .p7m-sw button small{font-size:10.5px;font-weight:800;letter-spacing:.1em}
+  .p7m-sw button .fr{color:var(--muted)}
+  .p7m-sw button .pr{color:var(--gold)}
+  .p7m-sw button.on{border-color:var(--accent);background:rgba(63,151,255,.14);box-shadow:inset 0 0 0 1px var(--accent)}
+  .p7m-card.off .p7m-sw{opacity:.45;filter:saturate(.5)}
+  .p7m-hint{color:var(--muted);font-size:12.5px;line-height:1.5;margin:10px 2px 0}
+  .p7m-warn{display:block;color:var(--gold-soft);margin-top:6px}
+  /* 15/12/2026 — CHAT: scorri un messaggio verso destra per rispondere (come WhatsApp) */
+  .chat-body{overflow-x:hidden}
+  .chat-msg{position:relative;touch-action:pan-y}
+  .chat-msg .cm-sw{position:absolute;left:-42px;top:50%;width:30px;height:30px;margin-top:-15px;border-radius:50%;background:var(--surface2);
+    display:grid;place-items:center;opacity:0;transform:scale(.5);transition:opacity .12s ease,transform .12s ease,background .12s ease;pointer-events:none}
+  .chat-msg .cm-sw.go{opacity:1;transform:scale(1);background:var(--accent)}
+  .chat-msg .cm-sw svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <title>FantaCalcetto</title>
 <meta name="robots" content="noindex">
@@ -193,8 +214,10 @@
       radial-gradient(ellipse 50% 50% at 50% 52%, rgba(63,151,255,.42), rgba(63,151,255,.16) 48%, rgba(63,151,255,0) 100%);
     filter:blur(6px);z-index:0;pointer-events:none}
   @media (max-height:700px){ .sp-hero::before{width:min(104%,440px)} }
-  .sp-hero img{position:relative;z-index:1;width:100%;max-width:430px;max-height:100%;height:auto;object-fit:contain;display:block;
-    filter:drop-shadow(0 22px 30px rgba(0,0,0,.5))}
+  /* 15/12/2026 — niente filter:drop-shadow qui: su iPhone, mentre .sp-hero sale con l'animazione, l'ombra
+     veniva disegnata sul riquadro intero dell'immagine (un rettangolo scuro per 2-3 secondi, poi spariva).
+     La luce sotto i giocatori la fa gia' .sp-hero::before. */
+  .sp-hero img{position:relative;z-index:1;width:100%;max-width:430px;max-height:100%;height:auto;object-fit:contain;display:block}
   @keyframes spHero{0%{opacity:0;transform:translateY(30px) scale(.95)}100%{opacity:1;transform:none}}
   /* 5) la frase di caricamento e poi i puntini. La frase cambia a ogni avvio:
      riempie il vuoto in fondo e dà un motivo per guardare lo splash. */
@@ -3569,10 +3592,19 @@
 <div class="overlay hidden" id="rulesSetup"><div class="ob-inner">
   <div class="ob-brand"><div class="dot"><img src="/icon-512.png?v=3" alt=""></div><b>Fanta<span>Calcetto</span></b></div>
   <div class="ob-eye">Imposta le regole</div>
-  <div class="ob-dots" id="suDots"><i class="on"></i><i></i><i></i><i></i></div>
+  <div class="ob-dots" id="suDots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+
+  <!-- 15/12/2026 · STEP M · Modalità di gioco (predefinito Calcio a 5, gratis) -->
+  <div class="obstep on" id="suStepM">
+    <h1>⚽ Modalità<br>di gioco</h1>
+    <p style="color:var(--muted);font-size:13.5px;margin:0 2px 16px;line-height:1.5">Quanti giocatori per squadra. Si cambia solo a inizio stagione, da Regole della lega.</p>
+    <div class="p7m-sw" id="suSize"></div>
+    <p class="rule-hint" id="suSizeHint"></p>
+    <button class="ob-btn" type="button" onclick="suNext()">Avanti →</button>
+  </div>
 
   <!-- STEP 0 · Apertura -->
-  <div class="obstep on" id="suStep0">
+  <div class="obstep" id="suStep0">
     <h1>📅 Apertura<br>della giornata</h1>
     <p style="color:var(--muted);font-size:13.5px;margin:0 2px 16px;line-height:1.5">Come parte ogni giornata. Si cambia quando vuoi da Regole della lega.</p>
     <div class="ed-sw" id="suOpen">
@@ -3587,7 +3619,10 @@
       <input class="ob-input" type="time" id="suTime" value="20:00" oninput="setupRules.time=this.value" style="padding:11px;font-size:15px">
     </div>
     <p id="suErr" class="rule-err" style="display:none">⚠️ Scegli il <b>giorno</b> della partita e l'<b>ora</b> del fischio d'inizio per continuare.</p>
-    <button class="ob-btn" type="button" onclick="suNext()">Avanti →</button>
+    <div class="ob-navrow">
+      <button class="ob-back" type="button" onclick="suBack()">‹ Indietro</button>
+      <button class="ob-btn" type="button" onclick="suNext()">Avanti →</button>
+    </div>
   </div>
 
   <!-- STEP 1 · Portiere -->
@@ -4074,6 +4109,8 @@
       <button class="subback" onclick="setNav('page-admin')">‹ Amministra</button>
       <div class="section-h"><h2>Regole della lega</h2></div>
       <p class="setintro">Valgono per tutte le giornate. Per quella in corso vai nel <b>Centro giornata</b>.</p>
+      <!-- 15/12/2026 — modalita' di gioco: si sceglie solo a inizio stagione (p7RenderMode) -->
+      <div class="set-card p7m-card" id="p7ModeCard" style="display:none"><h3 data-ic="⚽">Modalità di gioco</h3><div class="p7m-sw" id="p7ModeSw"></div><p class="p7m-hint" id="p7ModeHint"></p></div>
       <button class="navrow gold" id="schedCard" onclick="setNav('page-quando')"><span class="ic">🗓️</span><span class="lab">Apertura della giornata<small id="schedSub">—</small></span><span class="go">›</span></button>
       <button class="navrow gold" id="presModeCard" onclick="setNav('page-presenze')"><span class="ic">🙋</span><span class="lab">Presenze<small id="presModeSub">—</small></span><span class="go">›</span></button>
       <button class="navrow gold" id="gkCard" onclick="setNav('page-portiere')"><span class="ic">🧤</span><span class="lab">Modalità portiere<small id="gkSub">—</small></span><span class="go">›</span></button>
@@ -4767,6 +4804,7 @@ async function p7LoadCtx(force){
     }catch(_){ p7={enabled:false, size:5, sizes:{}, season_id:null, season_open:false, mds:0, is_pro:false, can_change:false, blocked:false}; }
     MIN_PRESENT=fcN();
     if(p7.enabled && !PRO_TAB.some(r=>r[1]==='Partite a 7')) PRO_TAB.splice(5,0,['⚽','Partite a 7',0,1]);
+    try{ p7RenderMode(); }catch(_){ }   // 15/12/2026
     return p7;
   })();
   return _p7CtxP;
@@ -4803,10 +4841,81 @@ async function p7SetSize(n){
   toast(p7SizeName(n)+' ✓');
 }
 function p7PickNext(n){ p7NextSize=Number(n)===7?7:5; renderSeasonAdmin(); }
+/* ---------- 15/12/2026 — MODALITA' DI GIOCO: interruttore Calcio a 5 / Calcio a 7 ----------
+   Sta in Impostazioni › Regole della lega (e nel primo passo della creazione della lega).
+   Si cambia solo a inizio stagione: a stagione iniziata resta visibile ma spento, e un tocco
+   spiega perche'. Tra una stagione e l'altra la scelta vale per la prossima (p7NextSize,
+   salvata sul telefono) e si applica quando l'admin la fa partire (p7ApplyNextSize). */
+function p7NextKey(){ return 'fc_p7next_'+((profile && profile.league_id) || ''); }
+function p7LoadNext(){ try{ const v=localStorage.getItem(p7NextKey()); if(v) p7NextSize=Number(v)===7?7:5; }catch(_){ } }
+function p7SwHTML(cur,fn){
+  const s=Number(cur)===7?7:5;
+  return `<button type="button" class="${s===5?'on':''}" onclick="${fn}(5)"><b>Calcio a 5</b><small class="fr">GRATIS</small></button>`
+       + `<button type="button" class="${s===7?'on':''}" onclick="${fn}(7)"><b>Calcio a 7</b><small class="pr">PRO</small></button>`;
+}
+function p7ModeInfo(n){
+  return Number(n)===7 ? '7 contro 7 · moduli 1-3-3, 1-4-2 (+3) e 1-2-4 (−3).' : '5 contro 5 · moduli 1-2-2, 1-3-1 (+3) e 1-1-3 (−3).';
+}
+function p7ModeState(){
+  if(!(profile && profile.is_admin)) return 'owner';                                     // lo sceglie il proprietario
+  if(typeof seasonBreak==='function' && seasonBreak() && !seasonIsEmptyOpen(currentSeason)) return 'brk';   // tra due stagioni
+  return p7.can_change ? 'open' : 'started';
+}
+function p7RenderMode(){
+  const card=document.getElementById('p7ModeCard'); if(!card) return;
+  if(!p7.enabled){ card.style.display='none'; return; }
+  card.style.display='';
+  p7LoadNext();
+  const st=p7ModeState();
+  const cur = st==='brk' ? (p7NextSize || p7.size || 5) : (p7.size || 5);
+  card.classList.toggle('off', st==='started' || st==='owner');
+  const sw=document.getElementById('p7ModeSw'); if(sw) sw.innerHTML=p7SwHTML(cur,'p7ModePick');
+  let h=p7ModeInfo(cur);
+  if(st==='brk') h+=' Vale per la Stagione '+nextSeasonNumber()+', dal suo inizio.';
+  else if(st==='open') h+=' Si può cambiare fino alla prima giornata.';
+  else h+=' Si cambia solo a inizio stagione.';
+  const hn=document.getElementById('p7ModeHint');
+  if(hn) hn.innerHTML=esc(h)+(p7.blocked?'<span class="p7m-warn">⚠️ Il calcio a 7 è per le leghe Pro: rinnova Pro per aprire nuove giornate, oppure scegli Calcio a 5 per la prossima stagione.</span>':'');
+}
+function p7ModeMsg(html){
+  const m=fcModal('<p style="'+FC_MP+';text-align:center;margin-top:4px">'+html+'</p><button style="'+FC_MB+'">Ho capito</button>');
+  m.querySelector('button').onclick=()=>m.remove();
+}
+function p7ProMsg(){
+  const m=fcModal('<div style="'+FC_MT+'">Calcio a 7 ⚽</div><p style="'+FC_MP+';text-align:center">Il calcio a 7 è incluso in <b style="color:#ffcf5a">FantaCalcetto Pro</b>.</p>'
+    +'<button id="p7pGo" style="'+FC_MB+'">Scopri FantaCalcetto Pro</button><button id="p7pNo" style="'+FC_ML+'">Resto a 5</button>');
+  m.querySelector('#p7pGo').onclick=()=>{ m.remove(); openPro('a7'); };
+  m.querySelector('#p7pNo').onclick=()=>m.remove();
+}
+async function p7ModePick(n){
+  n=Number(n)===7?7:5;
+  const st=p7ModeState();
+  if(st==='owner'){ p7ModeMsg('La modalità di gioco la sceglie il proprietario della lega, a inizio stagione.'); return; }
+  if(st==='started'){ p7ModeMsg('La modalità si cambia solo a inizio stagione, prima della prima giornata. Durante la stagione in corso resta <b style="color:#eaf1fb">Calcio a '+(p7.size||5)+'</b>.'); return; }
+  if(n===7 && !(isPro() || p7.is_pro)){ p7ProMsg(); return; }
+  if(st==='brk'){
+    p7NextSize=n; try{ localStorage.setItem(p7NextKey(), String(n)); }catch(_){ }
+    p7RenderMode(); toast('Calcio a '+n+' dalla Stagione '+nextSeasonNumber()+' ✓'); return;
+  }
+  await p7SetSize(n);   // conferma, cambio e crediti (come prima)
+  p7RenderMode();
+}
+/* pagina Stagione: solo una riga che dice il formato e dove si sceglie */
+function p7SeasonNoteHTML(){
+  if(!p7.enabled) return '';
+  const brk=seasonBreak() && !seasonIsEmptyOpen(currentSeason);
+  p7LoadNext();
+  const n=brk ? (p7NextSize || p7.size || 5) : (p7.size || 5);
+  return `<div class="p7-admin"><p class="vs p7-desc" style="margin-top:0">${brk?'Stagione '+nextSeasonNumber()+': ':'Modalità: '}<b>Calcio a ${n}</b> · si sceglie in <a href="#" onclick="event.preventDefault();setNav('page-regole')" style="color:var(--accent-soft);font-weight:700">Regole della lega</a>, a inizio stagione.</p>`
+    +(p7.blocked?'<p class="vs p7-warn">⚠️ La lega gioca a 7, che è solo per le leghe Pro: rinnova Pro per aprire nuove giornate, oppure scegli Calcio a 5 per la prossima stagione.</p>':'')+'</div>';
+}
+
 /* dopo «Inizia la Stagione N»: applica la scelta fatta prima */
 async function p7ApplyNextSize(){
+  p7LoadNext();
   if(!p7.enabled || !p7NextSize) return;
   const n=p7NextSize; p7NextSize=null;
+  try{ localStorage.removeItem(p7NextKey()); }catch(_){ }
   if(n===Number(p7.size)) return;
   try{ const {error}=await sb.rpc('set_season_size',{p_size:n}); if(error) toast(errText(error)); }catch(_){ }
   await p7LoadCtx(true);
@@ -4831,8 +4940,8 @@ async function p7News(n){
   const pro=isPro()||!!p7.is_pro, op=canOp();
   const B='<b style="color:#eaf1fb">';
   const who = !op ? 'Lo sceglie l’admin a inizio stagione.'
-            : pro ? 'Scegli '+B+'A 7</b> in Impostazioni › Stagione, prima della prima giornata.'
-                  : 'Passa a Pro e scegli '+B+'A 7</b> in Impostazioni › Stagione.';
+            : pro ? 'Scegli '+B+'Calcio a 7</b> in Impostazioni › Regole della lega, prima della prima giornata.'
+                  : 'Passa a Pro e scegli '+B+'Calcio a 7</b> in Impostazioni › Regole della lega.';
   const html='<div style="text-align:center;font-size:11px;font-weight:800;letter-spacing:.14em;color:#ffcf5a;margin-bottom:6px">NOVITÀ · PRO</div>'
     +'<div style="'+FC_MT+'">Arriva il calcetto a 7 ⚽</div>'
     +'<p style="'+FC_MP+';text-align:center">Ora si gioca anche '+B+'7&nbsp;contro&nbsp;7</b>, con <b style="color:#ffcf5a">FantaCalcetto Pro</b>. '+who+'</p>'
@@ -7085,7 +7194,7 @@ function renderSeasonAdmin(){
   if(lastClosedSeason){
     html+=`<button class="save" style="margin-top:14px" onclick="openSeasonRecapLatest()">🏆 Apri il recap della Stagione ${lastClosedSeason.number}</button>`;
   }
-  html+=p7SeasonAdminHTML();
+  html+=p7SeasonNoteHTML();   // 15/12/2026: la scelta sta in Regole della lega
   box.innerHTML=html;
   renderMaintBox();
 }
@@ -7296,24 +7405,26 @@ function renderHero(){
 /* ---------- SCELTA LEGA (crea / entra) ---------- */
 let pendingLeague=null, lgPick=null, lgT=null;
 let justCreatedLeague=false;
-let setupRules={open:'auto', weekday:null, time:'20:00', gk:'rot', pres:'players', credit:'manual'};
+let setupRules={open:'auto', weekday:null, time:'20:00', gk:'rot', pres:'players', credit:'manual', size:5};
+const SU_STEPS=['suStepM','suStep0','suStep1','suStep2','suStep3'];   // 15/12/2026: primo passo = modalita' di gioco
 let suStep=0;
 const SU_DAYS=[1,2,3,4,5,6,0]; // ordine Lun→Dom (indice getDay)
 function showRulesSetup(){
-  setupRules={open:'auto', weekday:null, time:'20:00', gk:'rot', pres:'players', credit:'manual'};
+  setupRules={open:'auto', weekday:null, time:'20:00', gk:'rot', pres:'players', credit:'manual', size:5};
+  try{ p7LoadCtx(true).then(()=>{ try{ renderRulesSetup(); }catch(_){ } }); }catch(_){ }
   const ov=document.getElementById('rulesSetup'); ov.classList.remove('hidden'); ov.scrollTop=0;
   suStep=0; suGo(0);
   renderRulesSetup();
 }
 function suGo(step){
-  suStep=Math.max(0,Math.min(3,step));
-  ['suStep0','suStep1','suStep2','suStep3'].forEach((id,i)=>{const el=document.getElementById(id); if(el)el.classList.toggle('on',i===suStep);});
+  suStep=Math.max(0,Math.min(SU_STEPS.length-1,step));
+  SU_STEPS.forEach((id,i)=>{const el=document.getElementById(id); if(el)el.classList.toggle('on',i===suStep);});
   document.querySelectorAll('#suDots i').forEach((d,i)=>d.classList.toggle('on',i===suStep));
   const ov=document.getElementById('rulesSetup'); if(ov)ov.scrollTop=0;
 }
 function suNext(){
   // in modalità automatica servono SIA il giorno SIA l'ora della partita
-  if(suStep===0 && setupRules.open==='auto' && (setupRules.weekday==null || !setupRules.time)){
+  if(SU_STEPS[suStep]==='suStep0' && setupRules.open==='auto' && (setupRules.weekday==null || !setupRules.time)){
     const e=document.getElementById('suErr'); if(e) e.style.display='block';
     toast('Scegli giorno e ora della partita');
     return;
@@ -7323,12 +7434,19 @@ function suNext(){
 }
 function suBack(){ suGo(suStep-1); }
 function suSet(group,val){
-  if(group==='open')setupRules.open=val; else if(group==='gk')setupRules.gk=val; else if(group==='pres')setupRules.pres=val; else if(group==='credit')setupRules.credit=val;
+  if(group==='size'){   // 15/12/2026 — il calcio a 7 e' per le leghe Pro
+    if(Number(val)===7 && !(isPro() || (p7 && p7.is_pro))){ p7ModeMsg('Il calcio a 7 è incluso in <b style="color:#ffcf5a">FantaCalcetto Pro</b>. Inizia a 5: se passi a Pro lo scegli in Impostazioni › Regole della lega, prima della prima giornata.'); return; }
+    setupRules.size=Number(val)===7?7:5;
+  }
+  else if(group==='open')setupRules.open=val; else if(group==='gk')setupRules.gk=val; else if(group==='pres')setupRules.pres=val; else if(group==='credit')setupRules.credit=val;
   renderRulesSetup();
 }
 function suPickDay(d){ setupRules.weekday=d; const e=document.getElementById('suErr'); if(e&&setupRules.time) e.style.display='none'; renderRulesSetup(); }
+function suPickSize(n){ suSet('size',n); }
 function renderRulesSetup(){
   const WD=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+  { const ss=document.getElementById('suSize'); if(ss) ss.innerHTML=p7SwHTML(setupRules.size||5,'suPickSize');
+    const sh=document.getElementById('suSizeHint'); if(sh) sh.textContent=p7ModeInfo(setupRules.size||5); }
   document.querySelectorAll('#suOpen button').forEach(b=>b.classList.toggle('on',b.dataset.v===setupRules.open));
   document.getElementById('suOpenHint').textContent = setupRules.open==='auto'
     ? 'Giorno e ora fissi. Ogni settimana la giornata si apre da sola 72h prima e l\'app fa tutto il resto.'
@@ -7351,7 +7469,7 @@ function renderRulesSetup(){
 async function saveRulesSetup(){
   const btn=document.getElementById('suSaveBtn');
   const auto=setupRules.open==='auto';
-  if(auto && setupRules.weekday==null){ suGo(0); toast('Scegli il giorno della partita'); return; }
+  if(auto && setupRules.weekday==null){ suGo(SU_STEPS.indexOf('suStep0')); toast('Scegli il giorno della partita'); return; }
   const _lbl=btn.textContent; btn.disabled=true; btn.textContent='Salvataggio…';
   // BEST-EFFORT in PARALLELO con un unico timeout: un errore/lentezza su una regola NON
   // impedisce mai di entrare nell'app (le regole hanno un default e si cambiano dalle Impostazioni).
@@ -7360,7 +7478,8 @@ async function saveRulesSetup(){
       sb.rpc('set_league_schedule',{p_auto:auto, p_weekday:(auto?setupRules.weekday:null), p_time:setupRules.time}),
       sb.rpc('set_gk_mode',{p_fixed:setupRules.gk==='fix'}),
       sb.rpc('set_presence_mode',{p_self:setupRules.pres==='players'}),
-      sb.rpc('set_credit_mode',{p_mode:setupRules.credit})
+      sb.rpc('set_credit_mode',{p_mode:setupRules.credit}),
+      ...(setupRules.size===7 ? [sb.rpc('set_season_size',{p_size:7})] : [])   // 15/12/2026
     ]), 12000, 'rules');
   }catch(e){ try{console.error('rules save',e);}catch(_){}}
   // esci SEMPRE dalla schermata regole e pulisci il flag (niente più loop al riavvio)
@@ -7369,6 +7488,7 @@ async function saveRulesSetup(){
   document.getElementById('rulesSetup').classList.add('hidden');
   btn.disabled=false; btn.textContent=_lbl;
   try{ await loadSchedule(); }catch(_){}
+  try{ await p7LoadCtx(true); p7SyncModule(); }catch(_){}   // 15/12/2026 — calcio a 5 o a 7
   try{ renderAll(); }catch(_){}
   try{ loadCreditConfig(); }catch(_){}
   toast('Regole salvate ✅');
@@ -9150,6 +9270,7 @@ function renderOpenMode(){
    la regola: senza questo bisognerebbe entrare in ognuna per sapere lo stato.
    Unico punto che scrive i sottotitoli — chiamato da chi cambia lo stato. */
 function renderRuleRows(){
+  try{ p7RenderMode(); }catch(_){ }   // 15/12/2026 — interruttore Calcio a 5 / a 7
   const set=(id,tx)=>{const e=document.getElementById(id); if(e)e.textContent=tx;};
   const wd=schedDraft.weekday, tm=schedDraft.time||'20:00';
   set('schedSub', schedDraft.auto_open
@@ -15617,6 +15738,7 @@ function _scrollTo(y){
 function setNav(id){
   if(id==='page-avvisi') loadPushStatus();   // il dato si legge solo entrando qui
   if(id==='page-membri') renderMembers();    // 7.3
+  if(id==='page-regole'){ try{ p7RenderMode(); }catch(_){ } }   // 15/12/2026
 
   const cur=document.querySelector('#v-settings .setpage.on');
   const curId=cur?cur.id:null;
@@ -16059,7 +16181,7 @@ function errText(e){
   if(/need_seven_slots/i.test(m))  return 'Servono sette giocatori schierati.';
   if(/bad_module/i.test(m))        return 'Modulo non valido per questa stagione: scegline uno dall\u2019elenco.';
   if(c==='FC031' || /p7_needs_pro/i.test(m))
-    return 'Le partite a 7 sono per le leghe Pro: rinnova Pro per aprire nuove giornate, oppure scegli le partite a 5 per la prossima stagione (Impostazioni \u203a Stagione).';
+    return 'Le partite a 7 sono per le leghe Pro: rinnova Pro per aprire nuove giornate, oppure scegli Calcio a 5 per la prossima stagione (Impostazioni \u203a Regole della lega).';
   if(/p7_off/i.test(m))            return 'Le partite a 7 non sono ancora disponibili.';
   if(/need_one_captain/i.test(m))  return 'Serve un capitano, e uno solo.';
   if(/lineup_not_saved/i.test(m))  return 'Il salvataggio non \u00e8 andato a buon fine: la formazione \u00e8 rimasta com\u2019era. Riprova.';
@@ -16884,9 +17006,36 @@ function chatChip(btn){
   chatGrow(); ta.focus();
   try{ ta.setSelectionRange(ta.value.length,ta.value.length); }catch(_){ }
 }
+/* 15/12/2026 — prima il campo si richiudeva a «auto» a ogni lettera per misurarsi: su iPhone,
+   andando a capo con Invio, ogni tanto la riga nuova compariva ma il cursore restava in alto.
+   Ora si misura su una copia nascosta (il campo vero non si richiude mai) e, se scrivi in
+   fondo, il campo scorre con il cursore. */
+let _chatMeas=null;
 function chatGrow(){
   const ta=chatEl('chatIn'); if(!ta) return;
-  ta.style.height='auto'; ta.style.height=Math.min(120,ta.scrollHeight)+'px';
+  const cs=getComputedStyle(ta);
+  if(!_chatMeas){
+    _chatMeas=document.createElement('textarea');
+    _chatMeas.setAttribute('aria-hidden','true'); _chatMeas.tabIndex=-1; _chatMeas.rows=1;
+    _chatMeas.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;height:0;min-height:0;overflow:hidden;pointer-events:none';
+    document.body.appendChild(_chatMeas);
+  }
+  const M=_chatMeas;
+  ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','paddingLeft','paddingRight','paddingTop','paddingBottom',
+   'borderLeftWidth','borderRightWidth','boxSizing','whiteSpace','wordBreak','overflowWrap'].forEach(k=>{ M.style[k]=cs[k]; });
+  M.style.width=cs.width;
+  M.value=ta.value || ' ';
+  const pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom), bd=parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
+  const cont=Math.max(0, M.scrollHeight-pad);
+  const want=cs.boxSizing==='border-box' ? cont+pad+bd : cont;
+  const mx=parseFloat(cs.maxHeight)||120;
+  const h=Math.ceil(Math.min(mx,want))+'px';
+  if(ta.style.height!==h) ta.style.height=h;
+  ta.style.overflowY = want>mx ? 'auto' : 'hidden';
+  if(ta.selectionEnd==null || ta.selectionEnd>=ta.value.length){
+    ta.scrollTop=ta.scrollHeight;
+    requestAnimationFrame(()=>{ ta.scrollTop=ta.scrollHeight; });
+  }
   const b=chatEl('chatSend'); if(b) b.disabled=chatSending || !ta.value.trim();
 }
 async function chatSendMsg(){
@@ -17000,37 +17149,66 @@ function chatAnchor(on){
     b.addEventListener('touchstart',_chatTs,{passive:true});
     b.addEventListener('touchmove',_chatTm,{passive:true});
     b.addEventListener('touchend',_chatTe);
-    b.addEventListener('touchcancel',_chatLpStop);
+    b.addEventListener('touchcancel',_chatTc);
     b.addEventListener('click',_chatClick);
     b.addEventListener('contextmenu',_chatCtx);
   }else{
     if(_chatRO) _chatRO.disconnect();
     b.removeEventListener('scroll',_chatOnScroll);
     b.removeEventListener('touchstart',_chatTs); b.removeEventListener('touchmove',_chatTm);
-    b.removeEventListener('touchend',_chatTe); b.removeEventListener('touchcancel',_chatLpStop);
+    b.removeEventListener('touchend',_chatTe); b.removeEventListener('touchcancel',_chatTc);
     b.removeEventListener('click',_chatClick); b.removeEventListener('contextmenu',_chatCtx);
   }
 }
 function _chatMsgOf(t){ const m=t && t.closest && t.closest('.chat-msg[data-i]'); return (m && !m.classList.contains('pending') && !m.classList.contains('del')) ? m : null; }
 function _chatKbDown(){ const ta=chatEl('chatIn'); if(ta && document.activeElement===ta) ta.blur(); }
+/* 15/12/2026 — SCORRI PER RISPONDERE (come WhatsApp): trascini un messaggio verso destra,
+   compare la freccia; oltre la soglia, lasciando il dito, rispondi a quel messaggio. */
+const CHAT_SW_MAX=76, CHAT_SW_GO=54;
+function _chatSwSet(m,d){
+  let ic=m.querySelector('.cm-sw');
+  if(!ic){ ic=document.createElement('span'); ic.className='cm-sw'; ic.innerHTML='<svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/></svg>'; m.appendChild(ic); }
+  m.style.transition='none'; m.style.transform=d?'translateX('+d+'px)':'';
+  const go=d>=CHAT_SW_GO;
+  if(go && !ic.classList.contains('go')){ try{ navigator.vibrate && navigator.vibrate(10); }catch(_){ } }
+  ic.classList.toggle('go',go);
+  ic.style.opacity=go?'':String(Math.min(1,d/CHAT_SW_GO)*.8);
+}
+function _chatSwEnd(m){
+  m.style.transition='transform .2s cubic-bezier(.2,.8,.2,1)'; m.style.transform='';
+  const ic=m.querySelector('.cm-sw'); if(ic){ ic.classList.remove('go'); ic.style.opacity='0'; setTimeout(()=>{ if(ic.parentNode) ic.remove(); m.style.transition=''; },220); }
+}
 function _chatTs(e){
   const t=e.touches&&e.touches[0]; if(!t) return;
-  _chatTouch={x:t.clientX,y:t.clientY,moved:false,long:false};
+  _chatTouch={x:t.clientX,y:t.clientY,moved:false,long:false,dir:null,sw:0,m:null};
   const m=_chatMsgOf(e.target);
+  _chatTouch.m=m;
   if(m && !_chatSel.size){
     m.classList.add('press');
     _chatLp=setTimeout(()=>{ m.classList.remove('press'); if(_chatTouch) _chatTouch.long=true; _chatKbDown(); chatSelToggle(m); try{ navigator.vibrate && navigator.vibrate(12); }catch(_){ } },420);
   }
 }
+function _chatTc(){ _chatLpStop(); if(_chatTouch && _chatTouch.m && _chatTouch.dir==='h') _chatSwEnd(_chatTouch.m); }
 function _chatLpStop(){ if(_chatLp){ clearTimeout(_chatLp); _chatLp=null; } document.querySelectorAll('#chatBody .chat-msg.press').forEach(x=>x.classList.remove('press')); }
 function _chatTm(e){
   const t=e.touches&&e.touches[0]; if(!t || !_chatTouch) return;
   const dx=t.clientX-_chatTouch.x, dy=t.clientY-_chatTouch.y;
   if(Math.abs(dx)>8 || Math.abs(dy)>8){ _chatTouch.moved=true; _chatLpStop(); }
+  if(!_chatTouch.dir && (Math.abs(dx)>10 || Math.abs(dy)>10)) _chatTouch.dir=(dx>0 && Math.abs(dx)>Math.abs(dy)*1.3)?'h':'v';
+  if(_chatTouch.dir==='h' && _chatTouch.m && !_chatSel.size && _chatV2){   // 15/12/2026 — scorri per rispondere
+    _chatTouch.sw=Math.max(0,Math.min(CHAT_SW_MAX,(dx-10)*.8));
+    _chatSwSet(_chatTouch.m,_chatTouch.sw);
+    return;
+  }
   if(dy>36) _chatKbDown();                       // trascini verso il basso: la tastiera scende
 }
 function _chatTe(e){
   _chatLpStop();
+  if(_chatTouch && _chatTouch.dir==='h' && _chatTouch.m){   // 15/12/2026 — fine dello scorrimento
+    const m=_chatTouch.m, go=_chatTouch.sw>=CHAT_SW_GO;
+    _chatSwEnd(m);
+    if(go){ const o=chatMsgs[parseInt(m.getAttribute('data-i'),10)]; if(o) chatReplyStart(o); }
+  }
   if(_chatTouch && _chatTouch.long){ e.preventDefault(); }   // la pressione lunga non diventa anche un tocco
 }
 function _chatClick(e){
@@ -17061,6 +17239,10 @@ function _chatSelSync(){
 function chatSelReply(){
   const i=[..._chatSel][0], m=chatMsgs[i]; if(!m || m.deleted) return;
   chatSelClear();
+  chatReplyStart(m);
+}
+function chatReplyStart(m){
+  if(!m || m.deleted) return;
   _chatReplyTo=m.id;
   const q=chatEl('chatReplyQ'); if(q) q.innerHTML='<b>↩ '+esc(chatWho(m))+'</b><span>'+esc(String(m.body||'').slice(0,160))+'</span>';
   const bar=chatEl('chatReply'); if(bar) bar.classList.add('on');
