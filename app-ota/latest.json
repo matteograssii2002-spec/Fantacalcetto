@@ -1,9 +1,9 @@
 {
-  "version": "b984b3f134163304",
-  "url": "https://www.fantacalcettoitalia.it/app-ota/app.zip?v=b984b3f134163304",
-  "checksum": "ce66cb0b74558a0f900df7ed63d9b4d0c34c8ee939f613ad122fc48d61b30207",
+  "version": "96eeb321b39e9679",
+  "url": "https://www.fantacalcettoitalia.it/app-ota/app.zip?v=96eeb321b39e9679",
+  "checksum": "a1a5901957a4df212cb636ff3c34bd385b99f060043d145ddd6d6a247afb55b1",
   "min_native": 8,
   "required": false,
   "app_version": "7.4",
-  "published": "2026-12-15T08:38:16Z"
+  "published": "2026-12-16T10:11:08Z"
 }
