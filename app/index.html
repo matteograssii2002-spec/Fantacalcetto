@@ -10497,6 +10497,9 @@ function go(v){
   syncChatFab();   // 7.1 — il tasto chat sta solo in Home
   if(v==='settings'){ _setStack.length=0; setNav('setMenu'); openSettings(); }
   if(v==='classifica'){ maybeAnimateLega(); }
+  /* 16/12/2026 — annunci: cambiare scheda (Home, Mercato, Campo, Voti, Impostazioni) conta
+     solo come tocco; Lega e' un punto di consultazione e l'annuncio puo' uscire li'. */
+  if(wasV!==v){ if(v==='classifica') setTimeout(()=>{ try{ FCAds.inter('classifica'); }catch(_){ } }, 700); else { try{ FCAds.tick(); }catch(_){ } } }
   if(v==='formazione'){ try{ loadMdTeams(false); }catch(_){ } }   // 7.x — squadre della partita
   /* stessa scheda toccata di nuovo, o Impostazioni: in cima.
      Un'altra scheda: dove la si era lasciata. */
@@ -11536,37 +11539,52 @@ const FCAds={
     }
     fcCoinsRefreshUI();
   },
-  /* ---- annunci a schermo intero ---- */
-  _ik(){ return 'fc_ai_'+((user&&user.id)||''); },
+  /* ---- annunci a schermo intero ----
+     16/12/2026: o.c = tocchi dall'ultimo annuncio. Contano i cambi di scheda e
+     Impostazioni (tick: SOLO contano, l'annuncio li' non esce mai) e i punti di
+     consultazione (inter: statistiche giocatore, scheda squadra, Lega, stagioni,
+     albo d'oro, chiusura pagellone). Raggiunti cfg.every tocchi, l'annuncio esce
+     al primo punto di consultazione, se sono passati cfg.gap_min minuti
+     dall'ultimo e non si e' al massimo del giorno. Si CARICA solo un tocco prima
+     che possa servire (prima se ne caricava uno a sessione, quasi sempre buttato). */
+  _ik(){ return 'fc_ai2_'+((user&&user.id)||''); },
   _iGet(){
     let o={}; try{ o=JSON.parse(localStorage.getItem(this._ik())||'{}')||{}; }catch(_){ o={}; }
     const d=new Date().toDateString(); if(o.d!==d){ o.d=d; o.n=0; }
-    o.c=Number(o.c)||0; o.t=Number(o.t)||0; return o;
+    o.c=Number(o.c)||0; o.t=Number(o.t)||0; o.n=Number(o.n)||0; return o;
   },
   _iSet(o){ try{ localStorage.setItem(this._ik(), JSON.stringify(o)); }catch(_){ } },
   _iOn(){ const c=this.cfg; return !!(this.available() && c && c.show && profile && !isPro()); },
+  _iEvery(){ return Math.max(2, Number(this.cfg && this.cfg.every)||10); },
+  _iDayOk(o){ return o.n < (Number(this.cfg && this.cfg.daily_max)||4); },
   async _iPrepare(){
     if(this._iReady || this._iLoading || !this._iOn()) return;
     const P=this.plugin(); this._iLoading=true;
     try{ if(await this.init()){ await P.prepareInterstitial({ adId:this.unit('inter'), isTesting:FC_ADS_TEST }); this._iReady=true; } }catch(_){ this._iReady=false; }
     this._iLoading=false;
   },
+  /* tocco che conta ma non mostra mai l'annuncio */
+  tick(){
+    if(!this._iOn()) return;
+    const o=this._iGet(); if(!this._iDayOk(o)) return;
+    o.c++; this._iSet(o);
+    if(o.c >= this._iEvery()-1) this._iPrepare();
+  },
+  /* punto di consultazione: conta e, se e' il momento, mostra */
   async inter(place){
     if(!this._iOn() || this._busy) return;
     const c=this.cfg, o=this._iGet(), now=Date.now();
+    if(!this._iDayOk(o)) return;
     o.c++;
-    const due=(o.c % Math.max(1,Number(c.every)||4))===0;
+    const due=o.c >= this._iEvery();
     const gapOk=(now-o.t) >= (Number(c.gap_min)||4)*60000;
-    const dayOk=o.n < (Number(c.daily_max)||4);
-    if(!dayOk){ this._iSet(o); return; }
-    if(!due || !gapOk){ this._iSet(o); this._iPrepare(); return; }
-    if(!this._iReady){ o.c--; this._iSet(o); this._iPrepare(); return; }   // pronto alla prossima apertura
+    if(!due || !gapOk || !this._iReady){ this._iSet(o); if(o.c >= this._iEvery()-1) this._iPrepare(); return; }
     const P=this.plugin(); this._iReady=false;
     if(!this._iH){
       this._iH=true;
-      try{ P.addListener('interstitialAdDismissed', ()=>{ fcAdsNudge(); setTimeout(()=>this._iPrepare(),1500); }); }catch(_){ }
+      try{ P.addListener('interstitialAdDismissed', ()=>{ fcAdsNudge(); }); }catch(_){ }
     }
-    try{ await P.showInterstitial(); o.n++; o.t=Date.now(); }catch(_){ }
+    try{ await P.showInterstitial(); o.n++; o.t=Date.now(); o.c=0; }catch(_){ }
     this._iSet(o);
   }
 };
@@ -13298,6 +13316,7 @@ function openTeamCard(managerId){
   const _tc=document.getElementById('teamChart'); if(_tc){ _tc.style.display='block'; _tc.innerHTML=''; }
   document.getElementById('teamBacheca').innerHTML=fcLoadingHTML('Carico la bacheca\u2026');
   _teamCardId=managerId;
+  setTimeout(()=>{ try{ FCAds.inter('squadra'); }catch(_){ } }, 700);   // 16/12/2026 — annuncio (leghe gratis, ogni tanto)
   cardScope=(cardScope===ALLTIME)?ALLTIME:((viewSeasonId!=null)?viewSeasonId:displaySeasonId);
   renderCardScopeBar('team');
   openBacheca('team');
