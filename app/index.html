@@ -1442,6 +1442,9 @@
   .bch-badge .bb-tx b{font-size:13.5px;font-weight:800;display:block;letter-spacing:-.01em}
   .bch-badge .bb-tx .bb-eye{font-size:9px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);line-height:1;margin-bottom:3px;display:block}
   .bch-badge .bb-tx span{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:1px;display:block}
+  /* 16/12/2026 — medaglia ricordo «Pioniere 2026», in cima ai Traguardi */
+  .bch-badge .bb-img{width:42px;height:42px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 4px 10px rgba(255,194,61,.35))}
+  .bch-badge.pio .bb-tx .bb-eye{color:var(--gold-soft)}
   .bch-mgr{margin-top:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line)}
   .bch-mgr .bm-lab{font-size:11.5px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:5px;width:100%}
   .bch-empty{font-size:12.5px;color:var(--muted);text-align:center;padding:6px 0}
@@ -3130,6 +3133,10 @@
   /* pagina calendario */
   .xm-cal{background:radial-gradient(120% 70% at 50% 0%,#14305a 0%,var(--bg) 60%)}
   .xm-intro{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
+  .xm-pio{display:flex;align-items:center;gap:12px;padding:11px 13px;margin:0 0 14px;border-radius:15px;background:linear-gradient(150deg,rgba(255,194,61,.16),rgba(224,54,74,.16));box-shadow:inset 0 0 0 1px rgba(255,212,112,.32)}
+  .xm-pio img{width:48px;height:48px;object-fit:contain;flex-shrink:0}
+  .xm-pio b{display:block;font-size:13.5px;font-weight:800}
+  .xm-pio span{display:block;font-size:12px;line-height:1.4;color:#cfdcf1;font-weight:600;margin-top:2px}
   .xm-intro p{flex:1;margin:0;font-size:14px;line-height:1.4;color:#c4d3ea}
   .xm-count{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:66px;height:54px;padding:0 6px;border-radius:14px;background:var(--surface);border:1px solid var(--line-strong)}
   .xm-count b{font-family:'JetBrains Mono',monospace;font-size:17px;color:var(--green)}
@@ -10636,6 +10643,47 @@ function nextIcon(n){
   for(const key in M){ if(L.indexOf(key)>=0) return M[key]; }
   return '🎯';
 }
+/* 16/12/2026 — MEDAGLIA RICORDO «PIONIERE 2026»: chi ha sbloccato almeno un regalo
+   del calendario dell'Avvento entro il 24/12. Il server risponde vero/falso
+   (fc_pioneer, SQL 77); immagine nel bucket «natale». Si vede in cima ai Traguardi. */
+const PIONEER_IMG='medaglia_pioniere_2026.png';
+function pioneerImg(){ return (typeof xmasUrl==='function')?xmasUrl(PIONEER_IMG):''; }
+function pioneerRowHTML(){
+  return `<div class="bch-badge pio"><img class="bb-img" src="${pioneerImg()}" alt="" draggable="false">
+    <div class="bb-tx"><div class="bb-eye">Edizione limitata · Natale 2026</div><b>Pioniere 2026</b><span>C’era al primo calendario dell’Avvento</span></div></div>`;
+}
+function pioneerOf(playerId, userId){
+  if(typeof sb==='undefined' || !sb || (playerId==null && !userId)) return Promise.resolve(false);
+  return fcMemo('pio|'+(playerId!=null?'p'+playerId:'u'+userId), 600000, async ()=>{
+    try{
+      const {data,error}=await sb.rpc('fc_pioneer',{p_player:(playerId!=null?playerId:null),p_user:(userId||null)});
+      return (!error && data===true);
+    }catch(_){ return false; }
+  });
+}
+/* avviso una volta sola per account, appena la medaglia e' sua */
+async function pioneerNews(n){
+  if(!profile || !user) return;
+  const key='fc_pioneer_2026_'+user.id;
+  try{ if(localStorage.getItem(key)) return; }catch(_){ return; }
+  const busy=(typeof TUT!=='undefined' && TUT) || (typeof tutBusy==='function' && tutBusy()) || document.getElementById('fcGate')
+    || (typeof _bioPending!=='undefined' && _bioPending) || document.getElementById('lnOk') || document.querySelector('.fc-modal')
+    || (document.getElementById('pag') && document.getElementById('pag').classList.contains('open'));
+  if(busy){ if((n||0)<24) setTimeout(()=>pioneerNews((n||0)+1),5000); return; }
+  let mine=false;   // niente memoria qui: la medaglia arriva col primo regalo
+  try{ const {data,error}=await sb.rpc('fc_pioneer',{p_player:null,p_user:user.id}); mine=(!error && data===true); }catch(_){ }
+  if(!mine) return;
+  if(document.querySelector('.fc-modal')){ setTimeout(()=>pioneerNews((n||0)+1),5000); return; }
+  try{ localStorage.setItem(key,'1'); }catch(_){ }
+  const m=fcModal('<div class="xm-won"><div style="font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ffd470">Nuova medaglia</div>'
+    +'<div class="im"><img src="'+pioneerImg()+'" alt="" draggable="false"></div>'
+    +'<div style="'+FC_MT+'">Pioniere 2026</div>'
+    +'<p style="'+FC_MP+';text-align:center">Hai aperto il primo calendario dell’Avvento di FantaCalcetto. Questa medaglia resta per sempre nella tua bacheca.</p>'
+    +'<button id="pioGo" style="'+FC_MB.replace('#3f97ff,#1c6ff2','#e0364a,#a3182d')+'">Vedi la tua bacheca</button><button id="pioNo" style="'+FC_MB2+'">Chiudi</button></div>');
+  m.classList.add('xm-m');
+  m.querySelector('#pioNo').onclick=()=>m.remove();
+  m.querySelector('#pioGo').onclick=()=>{ m.remove(); if(profile && profile.is_player===false) openMyTeamBacheca(); else openMyPlayerBacheca(); };
+}
 // Costruisce l'HTML della bacheca da una card (get_player_card o pezzo manager).
 // opts.includeManager: se true e card.manager c'è, aggiunge la riga 👔.
 function bachecaHTML(card, opts){
@@ -10678,8 +10726,9 @@ function bachecaHTML(card, opts){
   }
   // Traguardi (medaglie con gradino + spiegazione chiara)
   const badges=card.badges||[];
-  if(badges.length){
+  if(badges.length || opts.pioneer){
     h+=`<div class="bch-sec"><div class="bch-h">🎖️ Traguardi</div><div class="bch-badges">`+
+      (opts.pioneer?pioneerRowHTML():'')+
       badges.map(b=>{
         const desc=badgeDesc(b.key,b.value);
         return `<div class="bch-badge"><div class="bb-m">${medalFor(b.tier)}</div>
@@ -11842,6 +11891,8 @@ function xmasCalRender(){
   const bonus=D.filter(x=>!(x.day.slice(5,7)==='12' && +x.day.slice(8)<=24));
   const got=(st.owned||[]).length;
   let h='<div class="xm-intro"><p>Le caselle perse si recuperano fino al 6 gennaio.</p><span class="xm-count"><b>'+got+'</b><small>'+(got===1?'regalo':'regali')+'</small></span></div>';
+  if(t<='2026-12-24') h+='<div class="xm-pio"><img src="'+pioneerImg()+'" alt="" draggable="false"><div><b>Medaglia Pioniere 2026</b><span>'
+    +(got?'È tua: la trovi in cima ai traguardi della tua bacheca.':'Sblocca almeno un regalo entro il 24 dicembre: resta per sempre nella tua bacheca.')+'</span></div></div>';
   h+='<div class="xm-grid">'+adv.map(x=>xmasCell(x,t,false)).join('')+'</div>';
   if(bonus.length) h+='<div class="xm-h">Caselle extra</div><div class="xm-bonus">'+bonus.map(x=>xmasCell(x,t,true)).join('')+'</div>';
   const snowOn=document.documentElement.classList.contains('snow');
@@ -11883,8 +11934,8 @@ function xmasWon(id){
   const m=fcModal('<div class="xm-won"><div style="font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ffd470">Regalo sbloccato</div><div class="im">'+xmasImg(id)+'</div><div style="'+FC_MT+';margin-bottom:16px">'+(isCo?'Nuovo allenatore':(isAv?'Nuovo avatar':'Nuovo logo'))+'</div>'
     +(can?'<button id="xmUse" style="'+FC_MB.replace('#3f97ff,#1c6ff2','#e0364a,#a3182d')+'">Usalo adesso</button><button id="xmLater" style="'+FC_MB2+'">Più tardi</button>':'<button id="xmLater" style="'+FC_MB+'">Fantastico</button>')+'</div>');
   m.classList.add('xm-m');
-  m.querySelector('#xmLater').onclick=()=>m.remove();
-  const u=m.querySelector('#xmUse'); if(u) u.onclick=()=>{ m.remove(); xmasUse(id); };
+  m.querySelector('#xmLater').onclick=()=>{ m.remove(); setTimeout(()=>pioneerNews(0),800); };
+  const u=m.querySelector('#xmUse'); if(u) u.onclick=()=>{ m.remove(); xmasUse(id); setTimeout(()=>pioneerNews(0),2500); };
 }
 /* mette subito l'avatar o lo stemma (come «Salva» in Impostazioni) */
 async function xmasUse(id){
@@ -11909,6 +11960,7 @@ async function xmasBoot(){
   await XMAS.load();
   xmasHomeRender();
   setTimeout(()=>xmasIntro(0), 2500);
+  setTimeout(()=>pioneerNews(0), 7000);
 }
 /* una volta sola per account: avviso breve che c'e' il calendario.
    Aspetta che non ci siano altre finestre o il tutorial aperti. */
@@ -12980,10 +13032,10 @@ function refreshPlayerCard(id){
   const scope=cardScope, seasonArg=(scope===ALLTIME)?null:scope;
   loadVoteTrend(id, scope);                        // il grafico segue il periodo (ALLTIME compreso)
   loadSeasonNumbers().then(()=>{ if(_statCardId===id && cardScope===scope) paintPlayerGrid(id,null); });
-  loadPlayerCard(id, seasonArg).then(card=>{
+  Promise.all([loadPlayerCard(id, seasonArg), pioneerOf(id,null)]).then(([card,pio])=>{
     if(_statCardId!==id || cardScope!==scope) return;
     paintPlayerGrid(id,card);
-    bch.innerHTML=bachecaHTML(card,{includeManager:false});
+    bch.innerHTML=bachecaHTML(card,{includeManager:false,pioneer:pio});
   });
 }
 
@@ -13291,8 +13343,9 @@ function refreshTeamCard(managerId){
   loadPosTrend(managerId, scope);
   Promise.all([
     (scope===ALLTIME) ? loadTeamCardAllTime(managerId) : loadTeamCard(managerId, scope),
-    loadTeamCard(managerId, null)          // serve solo per i traguardi cumulativi
-  ]).then(([card, allCard])=>{
+    loadTeamCard(managerId, null),         // serve solo per i traguardi cumulativi
+    pioneerOf(null, managerId)             // medaglia «Pioniere 2026»
+  ]).then(([card, allCard, pio])=>{
     if(_teamCardId!==managerId || cardScope!==scope) return;
     if(!card||card.error){ document.getElementById('teamName').textContent='Squadra'; document.getElementById('teamBacheca').innerHTML='<div class="bch-empty">Scheda non disponibile.</div>'; return; }
     document.getElementById('teamName').textContent=card.team_name||card.player_name||'Squadra';
@@ -13307,7 +13360,7 @@ function refreshTeamCard(managerId){
     const shown = (allCard && allCard.badges && allCard.badges.length)
       ? Object.assign({}, card, {badges:allCard.badges})
       : card;
-    document.getElementById('teamBacheca').innerHTML=bachecaHTML(shown,{includeManager:false});
+    document.getElementById('teamBacheca').innerHTML=bachecaHTML(shown,{includeManager:false,pioneer:pio});
   });
 }
 /* ==========================================================================
